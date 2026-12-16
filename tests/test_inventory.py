@@ -39,6 +39,22 @@ def test_lamellae_manifest(lamellae):
     assert set(manifest[manifest.split == "locked_test"].group) == {inventory.LOCKED_TEST_GROUP}
 
 
+def test_lamellae_warn_when_the_locked_test_batch_is_absent(lamellae):
+    labels = pd.read_csv(lamellae / "labels.csv")
+    labels[labels.image.str.contains("batch_02")].to_csv(lamellae / "labels.csv", index=False)
+    manifest, issues = inventory.build("lamellae", lamellae)
+    assert (manifest.split == "dev").all()
+    assert [issue.code for issue in issues] == ["no_locked_test_group"]
+
+
+def test_lamellae_reject_an_image_listed_under_two_batches(lamellae):
+    labels = pd.read_csv(lamellae / "labels.csv")
+    labels.loc[0, "image"] = labels.loc[0, "image"].replace("batch_01", "batch_02")
+    labels.to_csv(lamellae / "labels.csv", index=False)
+    with pytest.raises(ValueError, match="exactly one batch"):
+        inventory.build("lamellae", lamellae)
+
+
 def test_lamellae_reject_duplicate_rows(lamellae):
     labels = pd.read_csv(lamellae / "labels.csv")
     pd.concat([labels, labels.head(1)]).to_csv(lamellae / "labels.csv", index=False)

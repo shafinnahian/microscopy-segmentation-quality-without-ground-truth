@@ -15,7 +15,8 @@ LOCKED_TEST_GROUP = "batch_01"
 
 
 def _tiffs(folder: Path, pattern: str) -> list[Path]:
-    return sorted(p for p in folder.glob(pattern) if p.suffix in {".tif", ".tiff"})
+    files = (p for p in folder.glob(pattern) if not p.name.startswith("."))
+    return sorted(p for p in files if p.suffix.lower() in {".tif", ".tiff"})
 
 
 def _vesicles(raw: Path) -> tuple[pd.DataFrame, list[Issue]]:
@@ -46,9 +47,12 @@ def _lamellae(raw: Path) -> tuple[pd.DataFrame, list[Issue]]:
         raise ValueError("labels.csv has empty cells")
     if labels.duplicated(["image_id", "slot"]).any():
         raise ValueError("labels.csv lists the same image_id and slot more than once")
-    group = labels["image"].str.extract(r"(batch_[^/]+)/")[0]
-    if group.isna().any():
-        raise ValueError("labels.csv has image paths without a batch_* folder")
+    group = labels["image"].str.extract(r"(?:^|/)(batch_[^/]+)/")[0]
+    if group.isna().any() or (group.groupby(labels["image_id"]).nunique() > 1).any():
+        raise ValueError("labels.csv must place every image_id under exactly one batch_* folder")
+    issues = []
+    if LOCKED_TEST_GROUP not in set(group):
+        issues.append(Issue("warning", "no_locked_test_group", LOCKED_TEST_GROUP))
     frame = pd.DataFrame(
         {
             "roi": labels["image_id"],
@@ -58,7 +62,7 @@ def _lamellae(raw: Path) -> tuple[pd.DataFrame, list[Issue]]:
             "source": labels["label"],
         }
     )
-    return frame, []
+    return frame, issues
 
 
 BUILDERS = {"lamellae": _lamellae, "vesicles": _vesicles}

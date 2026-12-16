@@ -1,5 +1,6 @@
 # data (download from Zenodo, then run the preprocessing)
 data/
+datasets/
 *.zip
 *.tif
 *.tiff
