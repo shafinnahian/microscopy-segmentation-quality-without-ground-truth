@@ -2,7 +2,7 @@
 
 Our entry for hackathon challenge 1.8, *Segmentation Quality Assessment Without Ground Truth* (Rosalind Franklin Institute). Deadline: 17 December 2026.
 
-**Status:** planning and data exploration. No ranking code or results are in this repo yet.
+**Status:** data preprocessing is done for the vesicles and lamellae. No ranking code or results are in this repo yet.
 
 ## The challenge
 
@@ -76,11 +76,57 @@ The method rests on five ideas:
 - a short video;
 - a Google document describing the method.
 
+## Preprocessing
+
+Needs [uv](https://docs.astral.sh/uv/). Put the downloaded data under `data/raw/` (ignored by git):
+
+```
+data/raw/vesicles/   image/  segmentations/  sample_groundtruth/
+data/raw/lamellae/   data/  labels.csv  key.csv
+```
+
+Then run, once per dataset:
+
+```
+uv sync
+uv run segqa vesicles --raw data/raw/vesicles --processed data/processed/vesicles --manifests manifests --truth data/truth
+uv run segqa lamellae --raw data/raw/lamellae --processed data/processed/lamellae --manifests manifests --truth data/truth
+```
+
+Both together take about 15 seconds and 5 GB of disk. Rerunning rewrites everything from the raw data. Leave out `--truth` for data that has no answers, such as the held-back lamella set.
+
+What it writes:
+
+| Output | Content |
+|---|---|
+| `data/processed/<dataset>/<roi>/image.npy` | The image as float32, with its 1st and 99th percentiles mapped to 0 and 1. Not clipped. |
+| `data/processed/<dataset>/<roi>/<candidate>.tif` | Each candidate mask, unchanged, under a neutral name. |
+| `manifests/<dataset>.csv` | One row per candidate: image, source file, shape, pixel size, whether it is usable, content hash. |
+| `manifests/<dataset>_issues.csv` | Every error and warning found. Empty for the current data. |
+| `data/truth/<dataset>.csv` | Vesicles: Dice and object F1 for the 5 volumes with ground truth. Lamellae: which label is proofread, and each label's Dice against it. |
+
+Rules the preprocessing follows:
+
+- **Read the manifest, not the folders.** It is the list of candidates. A candidate that fails a check stays in the manifest with `valid` set to false, so it can be ranked last rather than lost.
+- **Candidate masks are never cleaned or changed.** Their defects are what we measure.
+- **Candidate names carry no hint.** The slot letter or prediction number appears only in the `source` column and must never be used as a feature.
+- **Answers live only in `data/truth/`,** which git ignores. The manifests never say which candidate is right.
+- **Lamella `batch_01` (25 images) is the locked test set.** Its rows have `split` set to `locked_test`. Do not train or tune on it.
+- **Pixel size is recorded, not corrected.** Lamella images come at five pixel sizes from 19.5 to 54 nm; the vesicles are 1.584 nm.
+
+What each output column means, and the rules for code built on top, are in [`docs/preprocessing.md`](docs/preprocessing.md).
+
+Before a commit: `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest`.
+
 ## Repository layout
 
 ```
 README.md
+CONTRIBUTING.md           how to branch, commit and open a pull request
 docs/process-steps.pdf    full plan and methodology, with sources
+docs/preprocessing.md     what preprocessing produces and how to use it
+src/segqa/                preprocessing code
+tests/                    tests on synthetic data
+manifests/                one row per candidate, and the issues found
+data/                     raw, processed and truth data (not in git)
 ```
-
-Code will be added as it is written.
