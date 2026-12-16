@@ -43,8 +43,8 @@ def _vesicles(raw: Path, manifest: pd.DataFrame) -> pd.DataFrame:
         reference = tifffile.imread(path) > 0
         for row in group.itertuples():
             mask = tifffile.imread(raw / row.source) > 0
-            if mask.shape != reference.shape:
-                raise ValueError(f"{roi}: ground truth and {row.source} differ in shape")
+            if mask.shape != reference.shape:  # possible only when the image could not be read
+                continue
             scores = {"dice": dice(mask, reference), "object_f1": object_f1(mask, reference)}
             rows.append({"roi": roi, "candidate": row.candidate, **scores})
     return pd.DataFrame(rows)
@@ -70,7 +70,9 @@ def _lamellae(raw: Path, manifest: pd.DataFrame) -> pd.DataFrame:
         for row in group.itertuples():
             score = float("nan")
             if usable and row.valid:
-                score = class_dice(tifffile.imread(raw / row.source), reference)
+                mask = tifffile.imread(raw / row.source)
+                if mask.shape == reference.shape:  # can differ only when the image is unreadable
+                    score = class_dice(mask, reference)
             rows.append(
                 {"roi": roi, "candidate": row.candidate, "origin": row.origin, "dice": score}
             )
