@@ -114,6 +114,8 @@ Rules the preprocessing follows:
 - **Lamella `batch_01` (25 images) is the locked test set.** Its rows have `split` set to `locked_test`. Do not train or tune on it.
 - **Pixel size is recorded, not corrected.** Lamella images come at five pixel sizes from 19.5 to 54 nm; the vesicles are 1.584 nm.
 
+What each output column means, and the rules for code built on top, are in [`docs/preprocessing.md`](docs/preprocessing.md).
+
 Before a commit: `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest`.
 
 ## Repository layout
@@ -122,6 +124,7 @@ Before a commit: `uv run ruff check .`, `uv run ruff format --check .` and `uv r
 README.md
 CONTRIBUTING.md           how to branch, commit and open a pull request
 docs/process-steps.pdf    full plan and methodology, with sources
+docs/preprocessing.md     what preprocessing produces and how to use it
 src/segqa/                preprocessing code
 tests/                    tests on synthetic data
 manifests/                one row per candidate, and the issues found
