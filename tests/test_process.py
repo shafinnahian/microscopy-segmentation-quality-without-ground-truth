@@ -4,17 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 import tifffile
+from conftest import run
 
-from segqa import cli, io
-
-
-def run(dataset, raw, tmp_path, *extra):
-    """Run the command and return the manifest and the issue table."""
-    out, manifests = tmp_path / "processed", tmp_path / "manifests"
-    arguments = ["--raw", str(raw), "--processed", str(out), "--manifests", str(manifests)]
-    cli.main([dataset, *arguments, "--workers", "1", *extra])
-    table = pd.read_csv(manifests / f"{dataset}.csv")
-    return table, pd.read_csv(manifests / f"{dataset}_issues.csv"), out
+from segqa import io
 
 
 def test_candidates_are_copied_losslessly_under_neutral_names(vesicles, tmp_path):
@@ -22,8 +14,8 @@ def test_candidates_are_copied_losslessly_under_neutral_names(vesicles, tmp_path
     assert issues.empty and manifest.valid.all() and manifest.image_ok.all()
     assert set(manifest["shape"]) == {"12x16x16"} and set(manifest.pixel_size_nm) == {1.584}
     for row in manifest.itertuples():
-        copy = io.read_array(out / row.roi / f"{row.candidate}.tif")
-        assert np.array_equal(copy, io.read_array(vesicles / row.source))
+        copy = tifffile.imread(out / row.roi / f"{row.candidate}.tif")
+        assert np.array_equal(copy, tifffile.imread(vesicles / row.source))
     assert manifest.groupby("roi")["hash"].nunique().eq(3).all()
 
 
@@ -46,12 +38,14 @@ def test_rerun_follows_the_raw_data(vesicles, tmp_path):
     tifffile.imwrite(changed, np.ones((12, 16, 16), np.uint8))
     broken.write_bytes(b"not a tiff")
     (vesicles / "image" / "T002.tiff").unlink()
+    sorted((vesicles / "segmentations").glob("T002*"))[0].unlink()
     manifest, _, _ = run("vesicles", vesicles, tmp_path)
+    assert len(list(out.rglob("c*.tif"))) == manifest.valid.sum()
     for row in manifest.itertuples():
         copy = out / row.roi / f"{row.candidate}.tif"
         assert copy.exists() == row.valid
         assert not row.valid or np.array_equal(
-            io.read_array(copy), io.read_array(vesicles / row.source)
+            tifffile.imread(copy), tifffile.imread(vesicles / row.source)
         )
     assert not (out / "T002" / "image.npy").exists()
 
@@ -62,7 +56,7 @@ def test_bad_inputs_are_reported_and_never_dropped(vesicles, tmp_path):
     masks[1].write_bytes(b"not a tiff")
     (vesicles / "image" / "T002.tiff").unlink()
     twin = sorted((vesicles / "segmentations").glob("T002*"))
-    tifffile.imwrite(twin[1], io.read_array(twin[0]))
+    tifffile.imwrite(twin[1], tifffile.imread(twin[0]))
     manifest, issues, out = run("vesicles", vesicles, tmp_path)
 
     assert len(manifest) == 6

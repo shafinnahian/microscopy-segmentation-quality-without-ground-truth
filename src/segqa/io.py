@@ -10,11 +10,6 @@ import numpy as np
 import tifffile
 
 
-def read_array(path: Path) -> np.ndarray:
-    """Read a TIFF as an array without singleton axes."""
-    return np.squeeze(tifffile.imread(path))
-
-
 def pixel_size_nm(path: Path) -> float | None:
     """Pixel size from a JSON image description; None when not stated, NaN when not square."""
     with tifffile.TiffFile(path) as tif:
@@ -55,7 +50,7 @@ def _temporary(path: Path) -> Path:
 def write_mask(path: Path, mask: np.ndarray) -> None:
     """Write a mask as a compressed TIFF, and refuse to keep a copy that does not read back."""
     tifffile.imwrite(_temporary(path), mask, compression="zlib")
-    if not np.array_equal(read_array(_temporary(path)), mask):
+    if not np.array_equal(tifffile.imread(_temporary(path)), mask):
         _temporary(path).unlink()
         raise RuntimeError(f"{path} would not be a lossless copy")
     os.replace(_temporary(path), path)

@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
+import tifffile
 
 from segqa import io, validate
 from segqa.validate import Issue
@@ -30,7 +31,7 @@ SPECS = {
 def _read(path: Path, code: str, check: Callable) -> tuple[np.ndarray | None, list[Issue]]:
     """Read and check one file; the array is None when it is unreadable or has an error."""
     try:
-        array = io.read_array(path)
+        array = tifffile.imread(path)
     except Exception as error:  # a damaged file must not stop the other ROIs
         return None, [Issue("error", code, str(error))]
     issues = check(array)
@@ -75,6 +76,8 @@ def _roi(raw: Path, out: Path, spec: Spec, rows: pd.DataFrame) -> tuple[list, li
     roi = rows.roi.iloc[0]
     folder = out / roi
     folder.mkdir(parents=True, exist_ok=True)
+    for stale in set(folder.glob("*.tif")) - {folder / f"{c}.tif" for c in rows.candidate}:
+        stale.unlink()
     image = rows.image.iloc[0]
     source = None if pd.isna(image) else raw / image
     fields, found = _image(source, folder / "image.npy", spec)
