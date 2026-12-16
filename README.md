@@ -89,27 +89,25 @@ Then run, once per dataset:
 
 ```
 uv sync
-uv run segqa vesicles --raw data/raw/vesicles --processed data/processed/vesicles --manifests manifests --truth data/truth
-uv run segqa lamellae --raw data/raw/lamellae --processed data/processed/lamellae --manifests manifests --truth data/truth
+uv run segqa vesicles --raw data/raw/vesicles --manifests manifests --truth data/truth
+uv run segqa lamellae --raw data/raw/lamellae --manifests manifests --truth data/truth
 ```
 
-Both together take about 15 seconds and 5 GB of disk. Rerunning rewrites everything from the raw data. Leave out `--truth` for data that has no answers, such as the held-back lamella set.
+Both together take under a minute. Nothing is copied or changed: the raw files stay the only copy of the data, and rerunning rewrites the manifests and truth tables from them. Leave out `--truth` for data that has no answers, such as the held-back lamella set.
 
 What it writes:
 
 | Output | Content |
 |---|---|
-| `data/processed/<dataset>/<roi>/image.npy` | The image as float32, with its 1st and 99th percentiles mapped to 0 and 1. Not clipped. |
-| `data/processed/<dataset>/<roi>/<candidate>.tif` | Each candidate mask, unchanged, under a neutral name. |
 | `manifests/<dataset>.csv` | One row per candidate: image, source file, shape, pixel size, whether it is usable, content hash. |
 | `manifests/<dataset>_issues.csv` | Every error and warning found. Empty for the current data. |
 | `data/truth/<dataset>.csv` | Vesicles: Dice and object F1 for the 5 volumes with ground truth. Lamellae: which label is proofread, and each label's Dice against it. |
 
 Rules the preprocessing follows:
 
-- **Read the manifest, not the folders.** It is the list of candidates. A candidate that fails a check stays in the manifest with `valid` set to false, so it can be ranked last rather than lost.
+- **Read the data through the manifest.** It is the list of candidates, and its `image` and `source` columns are the paths to read, relative to the raw folder. A candidate that fails a check stays in the manifest with `valid` set to false, so it can be ranked last rather than lost.
 - **Candidate masks are never cleaned or changed.** Their defects are what we measure.
-- **Candidate names carry no hint.** The slot letter or prediction number appears only in the `source` column and must never be used as a feature.
+- **Candidate IDs carry no hint.** The slot letter or prediction number appears only in the `source` path, which is for opening the file and must never be used as a feature.
 - **Answers live only in `data/truth/`,** which git ignores. The manifests never say which candidate is right.
 - **Lamella `batch_01` (25 images) is the locked test set.** Its rows have `split` set to `locked_test`. Do not train or tune on it.
 - **Pixel size is recorded, not corrected.** Lamella images come at five pixel sizes from 19.5 to 54 nm; the vesicles are 1.584 nm.
@@ -128,5 +126,5 @@ docs/preprocessing.md     what preprocessing produces and how to use it
 src/segqa/                preprocessing code
 tests/                    tests on synthetic data
 manifests/                one row per candidate, and the issues found
-data/                     raw, processed and truth data (not in git)
+data/                     raw and truth data (not in git)
 ```

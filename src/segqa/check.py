@@ -1,5 +1,8 @@
-"""Check every ROI and write its processed copy: a normalised image and lossless masks."""
+"""Check every image and candidate of a dataset and record what was found. Nothing is rewritten."""
 
+import hashlib
+import json
+import math
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
@@ -10,7 +13,7 @@ import numpy as np
 import pandas as pd
 import tifffile
 
-from segqa import io, validate
+from segqa import validate
 from segqa.validate import Issue
 
 
@@ -28,6 +31,18 @@ SPECS = {
 }
 
 
+def pixel_size_nm(path: Path) -> float | None:
+    """Pixel size from a JSON image description; None when not stated, NaN when not square."""
+    with tifffile.TiffFile(path) as tif:
+        description = tif.pages[0].description
+    try:
+        size = json.loads(description)["pixel_size"]
+        x, y = float(size["x"]), float(size["y"])
+    except (ValueError, KeyError, TypeError):
+        return None
+    return round(x * 1e9, 4) if math.isclose(x, y) else float("nan")
+
+
 def _read(path: Path, code: str, check: Callable) -> tuple[np.ndarray | None, list[Issue]]:
     """Read and check one file; the array is None when it is unreadable or has an error."""
     try:
@@ -38,54 +53,44 @@ def _read(path: Path, code: str, check: Callable) -> tuple[np.ndarray | None, li
     return (None if validate.has_error(issues) else array), issues
 
 
-def _image(source: Path | None, target: Path, spec: Spec) -> tuple[dict, list[Issue]]:
-    """Check one image and write its normalised copy; return its manifest fields and issues."""
+def _image(source: Path | None, spec: Spec) -> tuple[dict, list[Issue]]:
+    """Check one image; return its manifest fields and issues."""
     fields = {"image_ok": False, "shape": None, "pixel_size_nm": spec.pixel_size_nm}
-    image, issues = None, [Issue("error", "image_missing")]
-    if source is not None:
-        check = partial(validate.check_image, ndim=spec.ndim)
-        image, issues = _read(source, "image_unreadable", check)
+    if source is None:
+        return fields, [Issue("error", "image_missing")]
+    image, issues = _read(source, "image_unreadable", partial(validate.check_image, ndim=spec.ndim))
     if image is None:
-        target.unlink(missing_ok=True)
         return fields, issues
-    normalised, low, high = io.normalise(image)
-    if low == high:
+    if image.min() == image.max():
         issues.append(Issue("warning", "flat_image"))
-    io.write_image(target, normalised)
-    stated = io.pixel_size_nm(source)
+    stated = pixel_size_nm(source)
     pixel_size = spec.pixel_size_nm if stated is None else stated
+    if np.isnan(pixel_size):
+        issues.append(Issue("warning", "pixel_size_unknown"))
     return {"image_ok": True, "shape": image.shape, "pixel_size_nm": pixel_size}, issues
 
 
-def _mask(
-    source: Path, target: Path, spec: Spec, shape: tuple | None
-) -> tuple[str | None, tuple | None, list[Issue]]:
-    """Check one candidate and write its lossless copy; return its hash, shape and issues."""
+def _mask(source: Path, spec: Spec, shape: tuple | None) -> tuple[str | None, list[Issue]]:
+    """Check one candidate against the image `shape`; return a hash of its content and issues."""
     check = partial(validate.check_mask, shape=shape, ndim=spec.ndim, n_labels=spec.n_labels)
     mask, issues = _read(source, "mask_unreadable", check)
     if mask is None:
-        target.unlink(missing_ok=True)
-        return None, shape, issues
-    mask = mask.astype(np.uint8, copy=False)  # value-preserving: the labels were just checked
-    io.write_mask(target, mask)
-    return io.content_hash(mask), mask.shape, issues
+        return None, issues
+    mask = np.ascontiguousarray(mask, np.uint8)  # value-preserving: the labels were just checked
+    digest = hashlib.sha256(f"{mask.dtype}{mask.shape}".encode())
+    digest.update(mask)
+    return digest.hexdigest()[:16], issues
 
 
-def _roi(raw: Path, out: Path, spec: Spec, rows: pd.DataFrame) -> tuple[list, list]:
-    """Process one ROI; return its manifest records and issues."""
+def _roi(raw: Path, spec: Spec, rows: pd.DataFrame) -> tuple[list, list]:
+    """Check one ROI; return its manifest records and issues."""
     roi = rows.roi.iloc[0]
-    folder = out / roi
-    folder.mkdir(parents=True, exist_ok=True)
-    for stale in set(folder.glob("*.tif")) - {folder / f"{c}.tif" for c in rows.candidate}:
-        stale.unlink()
     image = rows.image.iloc[0]
-    source = None if pd.isna(image) else raw / image
-    fields, found = _image(source, folder / "image.npy", spec)
+    fields, found = _image(None if pd.isna(image) else raw / image, spec)
     issues = [issue._replace(roi=roi) for issue in found]
-    records, seen, shape = [], set(), fields["shape"]  # without an image, the first mask sets it
+    records, seen = [], set()
     for row in rows.itertuples(index=False):
-        target = folder / f"{row.candidate}.tif"
-        digest, shape, found = _mask(raw / row.source, target, spec, shape)
+        digest, found = _mask(raw / row.source, spec, fields["shape"])
         if digest is not None and digest in seen:
             found.append(Issue("warning", "duplicate_candidate"))
         seen.add(digest)
@@ -95,13 +100,12 @@ def _roi(raw: Path, out: Path, spec: Spec, rows: pd.DataFrame) -> tuple[list, li
 
 
 def run(
-    dataset: str, raw: Path, out: Path, manifest: pd.DataFrame, workers: int
+    dataset: str, raw: Path, manifest: pd.DataFrame, workers: int
 ) -> tuple[pd.DataFrame, list[Issue]]:
-    """Process every ROI of `manifest`; return the manifest with check results, and the issues."""
-    work = partial(_roi, raw, out, SPECS[dataset])
+    """Check every ROI of `manifest`; return the manifest with check results, and the issues."""
     groups = [rows for _, rows in manifest.groupby("roi")]
     with ProcessPoolExecutor(workers) as pool:
-        results = list(pool.map(work, groups))
+        results = list(pool.map(partial(_roi, raw, SPECS[dataset]), groups))
     records = [record for roi_records, _ in results for record in roi_records]
     issues = [issue for _, roi_issues in results for issue in roi_issues]
     table = pd.DataFrame(records)

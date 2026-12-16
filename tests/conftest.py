@@ -12,12 +12,12 @@ from segqa import cli
 
 
 def run(dataset: str, raw: Path, tmp_path: Path, *extra: str) -> tuple:
-    """Run the command; return the manifest, the issue table and the processed folder."""
-    out, manifests = tmp_path / "processed", tmp_path / "manifests"
-    arguments = ["--raw", str(raw), "--processed", str(out), "--manifests", str(manifests)]
-    cli.main([dataset, *arguments, "--workers", "1", *extra])
-    table = pd.read_csv(manifests / f"{dataset}.csv")
-    return table, pd.read_csv(manifests / f"{dataset}_issues.csv"), out
+    """Run the command; return the manifest and the issue table."""
+    manifests = tmp_path / "manifests"
+    cli.main([dataset, "--raw", str(raw), "--manifests", str(manifests), "--workers", "1", *extra])
+    return pd.read_csv(manifests / f"{dataset}.csv"), pd.read_csv(
+        manifests / f"{dataset}_issues.csv"
+    )
 
 
 @pytest.fixture
