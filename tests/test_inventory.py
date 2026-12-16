@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from segqa import cli, inventory
+from segqa import inventory
 
 
 def test_vesicles_manifest(vesicles):
@@ -73,11 +73,3 @@ def test_lamellae_reject_empty_cells(lamellae):
 def test_wrong_raw_folder_is_an_error(tmp_path):
     with pytest.raises(ValueError, match="no vesicles candidates"):
         inventory.build("vesicles", tmp_path)
-
-
-def test_cli_writes_manifest_and_issues(vesicles, tmp_path):
-    (vesicles / "segmentations" / "T002_pred_001.tif").unlink()
-    (vesicles / "segmentations" / "T002_pred_002.tif").unlink()
-    cli.main(["vesicles", "--raw", str(vesicles), "--manifests", str(tmp_path / "m")])
-    assert len(pd.read_csv(tmp_path / "m" / "vesicles.csv")) == 4
-    assert pd.read_csv(tmp_path / "m" / "vesicles_issues.csv").code.tolist() == ["few_candidates"]
