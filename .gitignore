@@ -1,5 +1,4 @@
-# data and archives (download from Zenodo)
-datasets/
+# data (download from Zenodo, then run the preprocessing)
 data/
 *.zip
 *.tif
@@ -9,6 +8,8 @@ data/
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
 .claude/
 .mcp.json
 .DS_Store
