@@ -57,6 +57,7 @@ def test_bad_inputs_are_reported_and_never_dropped(vesicles, tmp_path):
     (vesicles / "image" / "T002.tiff").unlink()
     twin = sorted((vesicles / "segmentations").glob("T002*"))
     tifffile.imwrite(twin[1], tifffile.imread(twin[0]))
+    tifffile.imwrite(twin[2], np.zeros((10, 16, 16), np.uint8))
     manifest, issues, out = run("vesicles", vesicles, tmp_path)
 
     assert len(manifest) == 6
@@ -66,8 +67,9 @@ def test_bad_inputs_are_reported_and_never_dropped(vesicles, tmp_path):
         ("error", "mask_unreadable", "T001"),
         ("error", "image_missing", "T002"),
         ("warning", "duplicate_candidate", "T002"),
+        ("error", "shape_mismatch", "T002"),
     }
-    assert manifest.groupby("roi").valid.sum().to_dict() == {"T001": 1, "T002": 3}
+    assert manifest.groupby("roi").valid.sum().to_dict() == {"T001": 1, "T002": 2}
     assert not manifest[manifest.roi == "T002"].image_ok.any()
     assert len(list((out / "T001").glob("c*.tif"))) == 1
 

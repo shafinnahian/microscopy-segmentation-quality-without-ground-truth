@@ -69,7 +69,7 @@ def _lamellae(raw: Path, manifest: pd.DataFrame) -> pd.DataFrame:
         reference = tifffile.imread(raw / proofread.source.iloc[0]) if usable else None
         for row in group.itertuples():
             score = float("nan")
-            if usable and row.valid and row.shape == proofread["shape"].iloc[0]:
+            if usable and row.valid:
                 score = class_dice(tifffile.imread(raw / row.source), reference)
             rows.append(
                 {"roi": roi, "candidate": row.candidate, "origin": row.origin, "dice": score}

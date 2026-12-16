@@ -19,7 +19,7 @@ def pixel_size_nm(path: Path) -> float | None:
         x, y = float(size["x"]), float(size["y"])
     except (ValueError, KeyError, TypeError):
         return None
-    return x * 1e9 if math.isclose(x, y) else float("nan")
+    return round(x * 1e9, 4) if math.isclose(x, y) else float("nan")
 
 
 def content_hash(array: np.ndarray) -> str:

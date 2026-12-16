@@ -59,16 +59,16 @@ def _image(source: Path | None, target: Path, spec: Spec) -> tuple[dict, list[Is
 
 def _mask(
     source: Path, target: Path, spec: Spec, shape: tuple | None
-) -> tuple[str | None, list[Issue]]:
-    """Check one candidate and write its lossless copy; return its content hash and issues."""
+) -> tuple[str | None, tuple | None, list[Issue]]:
+    """Check one candidate and write its lossless copy; return its hash, shape and issues."""
     check = partial(validate.check_mask, shape=shape, ndim=spec.ndim, n_labels=spec.n_labels)
     mask, issues = _read(source, "mask_unreadable", check)
     if mask is None:
         target.unlink(missing_ok=True)
-        return None, issues
+        return None, shape, issues
     mask = mask.astype(np.uint8, copy=False)  # value-preserving: the labels were just checked
     io.write_mask(target, mask)
-    return io.content_hash(mask), issues
+    return io.content_hash(mask), mask.shape, issues
 
 
 def _roi(raw: Path, out: Path, spec: Spec, rows: pd.DataFrame) -> tuple[list, list]:
@@ -82,10 +82,10 @@ def _roi(raw: Path, out: Path, spec: Spec, rows: pd.DataFrame) -> tuple[list, li
     source = None if pd.isna(image) else raw / image
     fields, found = _image(source, folder / "image.npy", spec)
     issues = [issue._replace(roi=roi) for issue in found]
-    records, seen = [], set()
+    records, seen, shape = [], set(), fields["shape"]  # without an image, the first mask sets it
     for row in rows.itertuples(index=False):
         target = folder / f"{row.candidate}.tif"
-        digest, found = _mask(raw / row.source, target, spec, fields["shape"])
+        digest, shape, found = _mask(raw / row.source, target, spec, shape)
         if digest is not None and digest in seen:
             found.append(Issue("warning", "duplicate_candidate"))
         seen.add(digest)
