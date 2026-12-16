@@ -1,0 +1,14 @@
+# data and archives (download from Zenodo)
+datasets/
+data/
+*.zip
+*.tif
+*.tiff
+
+# environments and tooling
+.venv/
+__pycache__/
+*.pyc
+.claude/
+.mcp.json
+.DS_Store
