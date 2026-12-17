@@ -161,7 +161,7 @@ def damaged_set(gt, source, number, extreme):
             a = damage(truth, depth, kind, rng.uniform(low, high), rng, extreme)
             rows.append({"volume_id": f"{source}_{number}{'x' if extreme else ''}", "source": source, "kind": kind,
                          "dice": dice(a, truth), **shape_cues(a, rings=False)})
-    # Plan problem 7: damage "in random combinations". Drawn after the single
+    # Damage kinds in random combinations. Drawn after the single
     # kinds, so the copies above stay exactly as before.
     for _ in range(MIXED_COPIES):
         mix = sorted(rng.choice(kinds, size=int(rng.integers(2, 4)), replace=False))

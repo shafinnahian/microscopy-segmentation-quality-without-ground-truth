@@ -31,14 +31,14 @@ and the output folder is `results/` (was `FOLDER/unlabeled_ranking`).
 - **Lamellae:** the trained model is saved to `models/`, where `rank` finds it
   on images without `key.csv`; measurements moved to `data/cache`. Ranked review
   list `review_list_lamellae.csv` added.
-- **Plan steps added:** input checks, `look`, object F1, PCA cross-check,
+- **Steps added:** input checks, `look`, object F1, PCA cross-check,
   `validate`, `check`, ranking file for the lamellae, 3D quality alarm (tested,
   failed, so not used).
 - **Lamella numbers:** an earlier run on a compressed copy of the images gave
   155/169 correct, 14 odd-patch warnings and an alarm that found 29 of 33 poor
   labels; on the original images the same code gives 156/169, 10 and 25 of 33.
 - **Placenta training** (17 Dec): copies with two or three damage kinds combined
-  were added (plan problem 7). Kept because, by a rule fixed beforehand, the
+  were added. Kept because, by a rule fixed beforehand, the
   mean and nested Spearman stayed at 0.88 and 0.87 while the worst
   left-out-damage result rose from 0.06 to 0.57. `train --only placenta` now
   leaves the vesicle table untouched.

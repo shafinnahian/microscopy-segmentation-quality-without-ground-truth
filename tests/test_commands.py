@@ -23,7 +23,7 @@ def two_cubes():
     return m
 
 
-# ---- evaluate: object F1 (step 4) ------------------------------------------
+# ---- evaluate: object F1 ------------------------------------------
 def test_object_f1_perfect_and_half():
     truth = two_cubes()
     assert object_f1(truth, truth) == 1.0
@@ -44,7 +44,7 @@ def test_spearman():
     assert np.isclose(spearman([1, 2, 3], [30, 20, 10]), -1.0)
 
 
-# ---- validate: risk-coverage (step 11) -------------------------------------
+# ---- validate: risk-coverage -------------------------------------
 def test_aurc_perfect_beats_reversed():
     dice = np.array([0.95, 0.9, 0.6, 0.3])
     perfect, reverse = aurc(dice, dice), aurc(dice, -dice)
@@ -75,7 +75,7 @@ def test_find_and_check_volumes():
         assert len(problems) == 1 and "R001_pred_002.tif" in problems[0]
 
 
-# ---- check: final CSV check (step 12) --------------------------------------
+# ---- check: final CSV check --------------------------------------
 EXPECTED = {"a1.tif": "A", "a2.tif": "A", "b1.tif": "B", "b2.tif": "B"}
 
 

@@ -56,13 +56,13 @@ def rank_3d(folder, out, prefix, jobs):
     train = load_training(prefix)
     table["score"] = fit_and_score(train, table, prefix)
     table.loc[table["broken"], "score"] = np.nan
-    # Step 10: label-free cross-check. Where it disagrees with our score, look by eye.
+    # label-free cross-check. Where it disagrees with our score, look by eye.
     table["pca_score"] = pca_score(fit_pca(train, prefix), table, prefix)
     disagree = [v for v, g in table[~table["broken"]].groupby("volume_id")
                 if len(g) > 2 and spearman(g["pca_score"], g["score"]) < 0]
     problems += [f"{v}: the PCA cross-check disagrees with our order, please look at it by eye"
                  for v in disagree]
-    # Step 13: quality alarm, only if it passed 'validate'
+    # quality alarm, only if it passed 'validate'
     alarm_status = alarm_state(out.parent, readmes.FOLDERS[prefix])
     if alarm_status == "passed":
         estimate, flagged = apply_alarm(fit_alarm(train, prefix), table, prefix)

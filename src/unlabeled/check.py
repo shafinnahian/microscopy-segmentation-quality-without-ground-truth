@@ -1,4 +1,4 @@
-"""python main.py check: plan step 12's final check before hand-in. Re-reads
+"""python main.py check: the final check before hand-in. Re-reads
 every ranking CSV and compares it with the data:
   - one column named "file";
   - every candidate exactly once, and no file that is not a candidate;
@@ -63,7 +63,7 @@ def check_one(path, expected, per_roi_folder):
 
 
 def check(folder, out):
-    print("\nFINAL CHECK OF THE RANKING CSVs (plan step 12)")
+    print("\nFINAL CHECK OF THE RANKING CSVs")
     results = []
     for prefix, name in FOLDERS.items():
         path = Path(out) / name / f"ranking_{prefix}_all.csv"

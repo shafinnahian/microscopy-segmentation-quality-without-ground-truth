@@ -1,4 +1,4 @@
-"""Plan step 3, look before measuring: the middle slice of a few ROIs with
+"""Look before measuring: the middle slice of a few ROIs with
 every candidate's outline, its true Dice where ground truth exists, and its
 rank from the last 'rank' run if there is one.
 

@@ -15,7 +15,7 @@ def dice(a, b):
 
 def object_f1(mask, truth):
     """F1 over 26-connected objects. A found object matches a true one when
-    their IoU is above 0.5 (each can then match at most one). Plan step 4."""
+    their IoU is above 0.5 (each can then match at most one)."""
     full = np.ones((3, 3, 3), bool)
     found, n_found = ndi.label(mask, full)
     true, n_true = ndi.label(truth, full)
