@@ -347,7 +347,7 @@ def save_alarm(table, out):
     columns = ["image_id", "slot", "estimated_dice", "ask_expert"]
     columns += [c for c in ("true_dice", "origin") if c in table]
     table[columns].round(3).to_csv(out / "quality_alarm.csv", index=False)
-    # Ranked review list for the expert (plan step 13): flagged labels, worst first
+    # Ranked review list for the expert: flagged labels, worst first
     review = table[table["ask_expert"]].sort_values("estimated_dice")
     review[columns].round(3).to_csv(out / "review_list_lamellae.csv", index=False)
     every = table.groupby("image_id")["ask_expert"].all()

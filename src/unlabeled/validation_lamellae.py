@@ -1,4 +1,4 @@
-"""Lamellae part of 'python main.py validate' (plan step 11):
+"""Lamellae part of 'python main.py validate':
   - proofread label found, every image answered by a model that never saw
     its lamella (the same test 'rank' runs);
   - shuffled answers: retrain on answers shuffled within each image; the

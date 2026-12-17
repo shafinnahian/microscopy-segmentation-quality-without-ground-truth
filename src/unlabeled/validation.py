@@ -1,6 +1,5 @@
-"""python main.py validate: plan step 11 (validate, then freeze), with the
-label-free cross-check (step 10), the 3D quality alarm (step 13) and every
-row of the plan's validation table.
+"""python main.py validate: validate, then freeze, with the label-free
+cross-check, the 3D quality alarm and every robustness test.
 
 Every number comes from ROIs that the tested model never saw:
   - leave one ROI out: the training examples made from that ROI's ground
@@ -212,7 +211,7 @@ def photo_test(train, real):
     table = pd.DataFrame(rows)
     keep = bool((table["with_photo_contrast"] > table["without"]).all())
     return table, ("KEEP: better in every held-out ROI" if keep else
-                   "DO NOT KEEP: not better in every held-out ROI (the plan's rule)")
+                   "DO NOT KEEP: not better in every held-out ROI (the rule fixed beforehand)")
 
 
 def validate_3d(prefix, out):
@@ -346,7 +345,7 @@ def report_3d(prefix, origin, x):
                   f"(range {min(s):.2f} to {max(s):.2f}); real answers {p['spearman'].mean():.2f}"]
     if "deletion" in x:
         d = x["deletion"]
-        lines += ["", "DELETED VESICLES (problem 6): copies with some vesicles removed, held-out ROIs",
+        lines += ["", "DELETED VESICLES: copies with some vesicles removed, held-out ROIs",
                   "  share deleted   copies   mean score drop vs real   scored below every real one"]
         for share, r in d.iterrows():
             lines.append(f"  {share:>8.0%}        {int(r['copies']):>5}     {r['mean_score_drop']:>+8.3f}"
@@ -356,11 +355,11 @@ def report_3d(prefix, origin, x):
         lines.append("  Score falls each time: " + ("YES" if falls else "NO"))
     if "damage" in x:
         d = x["damage"]
-        lines += ["", "ONE KIND OF DAMAGE LEFT OUT OF TRAINING (problem 7)"]
+        lines += ["", "ONE KIND OF DAMAGE LEFT OUT OF TRAINING"]
         lines += ["    " + l for l in d.round(3).to_string(index=False).splitlines()]
     if "photo" in x:
         table, verdict = x["photo"]
-        lines += ["", "IMAGE MEASURE AS A MODEL INPUT (problem 13): vesicle photo contrast"]
+        lines += ["", "IMAGE MEASURE AS A MODEL INPUT: vesicle photo contrast"]
         if table is None:
             lines.append(f"  not tested: {verdict}")
         else:
@@ -370,7 +369,7 @@ def report_3d(prefix, origin, x):
     text, found, poor, false, good = alarm_lines(a)
     verdict = alarm_verdict(found, poor, false, good)
     x["alarm_passed"] = verdict[0]
-    lines += ["", "QUALITY ALARM (step 13): estimates each candidate's Dice on its own",
+    lines += ["", "QUALITY ALARM: estimates each candidate's Dice on its own",
               f"  The limit is set on training data so that about {ALARM_SHARE:.0%} of good training",
               "  candidates fall below it. Tested on held-out ROIs"
               + (" (real candidates and copies with vesicles deleted):" if "deletion" in x else ":")]
@@ -383,7 +382,7 @@ def report_3d(prefix, origin, x):
     lines.append(f"  Verdict: {verdict[1]}")
     if not verdict[0]:
         lines.append("  So the 3D score is reported as RELATIVE ONLY: it orders candidates within a ROI,")
-        lines.append("  but cannot say on its own whether a candidate is good (plan step 13).")
+        lines.append("  but cannot say on its own whether a candidate is good.")
     return lines
 
 
@@ -413,7 +412,7 @@ def validate(folder, out, only=None, jobs=2):
     from . import readmes
     out_v = out / "validation"
     out_v.mkdir(parents=True, exist_ok=True)
-    lines = ["UNLABELED - VALIDATION (plan step 11)",
+    lines = ["UNLABELED - VALIDATION",
              "All numbers come from ROIs or images the model never saw in training."]
     alarms, verdicts = {}, {}
     for name, prefix in (("vesicles", "CryoET"), ("placenta", "WL")):

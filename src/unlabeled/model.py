@@ -60,7 +60,7 @@ def load_training(prefix):
 
 
 # --------------------------------------------------------------------------
-# Label-free cross-check (plan step 10): first principal component of the
+# Label-free cross-check: first principal component of the
 # within-ROI z-scores. Only its sign is taken from the training labels.
 # --------------------------------------------------------------------------
 def fit_pca(train, prefix):
@@ -81,10 +81,10 @@ def pca_score(pca, test, prefix):
 
 
 # --------------------------------------------------------------------------
-# 3D quality alarm (plan step 13): estimates each candidate's Dice on its own,
+# 3D quality alarm: estimates each candidate's Dice on its own,
 # from its raw measures, without comparing it with the other candidates.
 # --------------------------------------------------------------------------
-GOOD_DICE = 0.8      # the plan's "good" band starts here
+GOOD_DICE = 0.8      # start of the "good" bands here
 ALARM_SHARE = 0.05   # share of good training candidates allowed below the limit (my pick)
 
 

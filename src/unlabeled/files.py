@@ -1,5 +1,5 @@
 """Finding the datasets, grouping candidate files by volume (ROI), and checking
-them before anything is measured (plan steps 1 and 2)."""
+them before anything is measured."""
 from collections import Counter
 
 import tifffile

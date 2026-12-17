@@ -128,9 +128,9 @@ docs/                    METHOD_AND_RESULTS.md, HISTORY.md, figures/ (make_figur
                          VALENCY.md (how we used Valency), guideline.md (adding to it)
 ```
 
-## Plan steps -> code
+## Pipeline steps -> code
 
-The 13 steps of the team's plan "Improved plan and methodology".
+The method in 13 steps, and where each one lives in the code.
 
 | # | Step | Code | Status |
 |---|---|---|---|

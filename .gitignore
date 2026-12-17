@@ -1,21 +1,20 @@
-# challenge data and outputs stay out of git (download data from Zenodo)
+# raw challenge data stays out of git (download it from Zenodo, see data/raw/README.txt)
 datasets/
 data/raw/*
 !data/raw/README.txt
 !data/raw/.gitkeep
-data/cache/
 *.zip
 *.tif
 *.tiff
-results/*
-!results/.gitkeep
-models/*.joblib
 
-# hand-in copies: uploaded separately, not part of the code
-submission/
+# old copies of results kept only locally
 backup/
 
-# personal notes
+# team plan: kept locally, not part of the repository
+docs/process-steps.pdf
+
+# personal notes and Office lock files
+~$*
 TODO.txt
 WORK_SUMMARY.md
 
