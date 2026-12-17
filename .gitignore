@@ -1,12 +1,27 @@
-# data and archives (download from Zenodo)
+# challenge data and outputs stay out of git (download data from Zenodo)
 datasets/
-data/
+data/raw/*
+!data/raw/README.txt
+!data/raw/.gitkeep
+data/cache/
 *.zip
 *.tif
 *.tiff
+results/*
+!results/.gitkeep
+models/*.joblib
+
+# hand-in copies: uploaded separately, not part of the code
+submission/
+backup/
+
+# personal notes
+TODO.txt
+WORK_SUMMARY.md
 
 # environments and tooling
 .venv/
+venv/
 __pycache__/
 *.pyc
 .claude/

@@ -1,86 +1,160 @@
-# Microscopy segmentation quality without ground truth
+# Maestro: segmentation quality without ground truth
 
-Our entry for hackathon challenge 1.8, *Segmentation Quality Assessment Without Ground Truth* (Rosalind Franklin Institute). Deadline: 17 December 2026.
+Machine Learning for Microscopy Hackathon, challenge 1.8 (Rosalind Franklin Institute).
 
-**Status:** planning and data exploration. No ranking code or results are in this repo yet.
+Maestro takes several candidate segmentations of the same image or volume (ROI)
+and ranks them from best to worst **without seeing the correct answer**. One
+program covers all three challenge datasets. Each candidate is judged on its own
+shape: candidates are never overlaid, merged or voted on (the organisers ruled
+that out).
 
-## The challenge
-
-Automated segmentation of 3D microscopy data is easy to run but hard to check: judging quality still needs expert annotations. The task is to assess segmentation quality and find likely errors without ground-truth labels.
-
-Expected outputs:
-
-- an automated quality assessment that needs no ground truth;
-- a ranking of all predictions for each image or volume;
-- quality metrics and/or spatial maps that point to likely errors;
-- a strategy for deciding what an expert should review first.
-
-## Datasets
-
-| | Vesicles | Placenta | Lamellae |
+| Dataset | Imaging | ROIs | Candidates per ROI |
 |---|---|---|---|
-| Imaging | Cryo-electron tomography, 3D | Synchrotron X-ray CT, 3D | Cryo-FIB SEM, 2D |
-| Images or volumes | 47 | 20 | 169 (plus 169 held back) |
-| Candidates per image | 8 | up to 10 | 4 |
-| Ground truth available | 5 | 2 | `key.csv` for all 169 |
-| Source | [Zenodo 24830753](https://zenodo.org/records/24830753) | [Zenodo 24831145](https://zenodo.org/records/24831145) | [Zenodo 24786597](https://zenodo.org/records/24786597) |
+| Vesicles | 3D cryo-electron tomography | 47 | 8 |
+| Placenta | 3D synchrotron X-ray CT | 20 | up to 10 |
+| Lamellae | 2D cryo-FIB SEM | 169 | 4 |
 
-The data is not stored in this repo. Download it from Zenodo.
+## Results
 
-## Ground rules from the organisers
+Every number comes from volumes or images the model never saw in training
+(leave one out). Spearman: 1 = perfect order, 0 = random order.
 
-- **No voting or consensus.** The 3D candidates are degraded copies of the ground truth, so combining them would nearly rebuild it. Candidates may be compared only through summary numbers, never by overlaying or merging masks.
-- **The deliverable is a ranking within each image or volume**, best first, in a CSV with one column named `file`. It is not a ranking across images.
-- **90% of the 3D ground truth is held out for judging**, so our own test results will be optimistic.
-- **The metric should work in 2D and 3D.** A 2D measure applied slice by slice is acceptable.
-- For the lamellae, the source dataset (Zenodo record 21804785) must not be used to identify the proofread labels.
+| Dataset | Measure | Result | Baseline |
+|---|---|---|---|
+| Vesicles (5 volumes with ground truth) | Spearman with true Dice | **0.90** (nested 0.89) | volume alone 0.15 |
+| Placenta (2 volumes with ground truth) | Spearman with true Dice | **0.88** (nested 0.87) | volume alone 0.74 |
+| Lamellae (169 images, 61 lamellae) | Proofread label found | **92.3%** (95% CI 84-98%) | guessing 25%; shuffled answers 23.9% |
 
-## Our approach
+The 3D scores are **relative**: they order candidates within a ROI but cannot
+say on their own whether a candidate is good (a 3D quality alarm was built and
+failed its test). Method, all tests and limitations:
+[docs/METHOD_AND_RESULTS.md](docs/METHOD_AND_RESULTS.md); figures in [docs/figures/](docs/figures/).
 
-We rank the candidates of every image by judging each one on its own shape. One program covers all three datasets. The full plan, with the literature behind each decision, is in [`docs/process-steps.pdf`](docs/process-steps.pdf).
+**What the challenge asks for, and where it is:**
 
-The method rests on five ideas:
+| Expected output | Where |
+|---|---|
+| Ranking of all predictions for each tomogram/image | `results/*/ranking_*_all.csv` (3 CSVs, uploaded separately) |
+| Quality assessment without ground truth | `results/*/scores_*.csv`, lamellae probabilities and estimated Dice |
+| Spatial maps of potentially incorrect regions | `python main.py maps` -> `results/maps/` (tested on the ground truth: flagged spots are wrong 1.6x / 6.3x / 2.6x as often, vesicles / placenta / lamellae) |
+| Strategy for prioritising expert review | `results/review_priority.csv` (3 tiers over all datasets) and [the strategy](docs/METHOD_AND_RESULTS.md#review-strategy) |
 
-1. Describe each candidate by its shape, with every measure taken as a share of the candidate's own size.
-2. Compare candidates only through these numbers.
-3. Learn how to weigh the measures from the few ground truths, plus deliberately damaged copies where ground truth is scarce.
-4. Add one measure that sees missing objects, which share-based measures cannot.
-5. Test only on images never used for training, freeze the method before the final test, and report a risk-coverage curve.
+## Quick start
 
-### Process steps
+```bash
+pip install -r requirements.txt          # Python 3.14; versions of the frozen run
+# put the unzipped datasets in data/raw/ (see data/raw/README.txt)
+python main.py rank                      # rank everything -> results/
+python main.py check                     # re-read every ranking CSV: must print PASS
+```
 
-1. **Group the files.** Attach each prediction to its image and any ground truth.
-2. **Standardise the masks.** Vesicles and placenta become binary; lamellae keep classes 0 to 4. Size mismatches are reported, never silently fixed.
-3. **Look before measuring.** View a few images with each candidate's outline.
-4. **Measure true quality where it is known.** Dice against ground truth, plus per-object F1 for the vesicles, computed per image before averaging.
-5. **Describe each candidate by its shape alone.** Roughness, tiny fragments, thick blobs, gaps, flat cut faces, and for vesicles the share of the label forming closed rings in each slice.
-6. **Add the measure that sees missing objects.** Labelled volume compared with the other candidates of the same image.
-7. **Compare within each image through numbers only.** Every measure becomes a z-score within its image.
-8. **Build training examples.** Real candidates of the ground-truth images, plus damaged copies of the ground truth with known Dice.
-9. **Learn how to weigh the measures.** An extra-trees forest for the 3D data; a logistic regression for the lamellae, which learns which label looks proofread.
-10. **Cross-check with a score that needs no ground truth.** A principal-component score over the same measures.
-11. **Validate, then freeze.** Leave one image out, leave one damage type out, leave one lamella model out, and a shuffled-answer test. Nothing changes after this point.
-12. **Rank and write the CSV.** One `file` column, best first within each image.
-13. **Flag what a ranking cannot say.** A quality alarm estimates each candidate's quality on its own and sends low ones to an expert as a ranked review list.
+| Command | What it does |
+|---|---|
+| `python main.py rank` | rank every dataset found in `data/raw` |
+| `python main.py evaluate` | true Dice and object F1 of the volumes with ground truth |
+| `python main.py validate` | all validation tests (run `evaluate` first) -> `results/validation/` |
+| `python main.py look` | middle slices with candidate outlines -> `results/look/` |
+| `python main.py maps` | spatial maps of likely errors + review priority list (run after `rank`) -> `results/maps/`, `results/review_priority.csv` |
+| `python main.py check` | final check of every ranking CSV before hand-in |
+| `python main.py train` | rebuild `data/training/*.csv` (about 25 min) |
 
-### What changes per dataset
+Options: `--only vesicles|placenta|lamellae`, `-o OUTPUT_FOLDER`, `-j JOBS`,
+`--device auto|cpu|cuda`. On Windows, use `py -3 main.py ...` if `python` is not found.
 
-- **Vesicles.** Ring-based measures within slices, because the missing wedge removes the tops and bottoms of vesicles. Trained on the 40 real candidates of the 5 ground-truth volumes plus copies with vesicles deleted. An image-contrast placement check warns but never changes the ranking.
-- **Placenta.** Two ground truths are too few to learn from, so the model learns mostly from simulated volumes and predicts position within the image, not Dice itself.
-- **Lamellae.** The task is to find which of the four labels a person proofread. Images of the same lamella stay together in training or testing.
+**Submission files** (one column `file`, best candidate first within each ROI):
+`rank` writes them to `results/vesicles/ranking_CryoET_all.csv`,
+`results/placenta/ranking_WL_all.csv` and `results/lamellae/ranking_lamellae_all.csv`. Every results folder has a
+`README.txt` that explains its files and lists warnings from that run.
 
-## What we hand in
+## How it works
 
-- a ranking CSV per dataset;
-- this code;
-- a short video;
-- a Google document describing the method.
+1. Read and standardise every candidate mask (`preprocessing/`).
+2. Measure its shape defects as shares of its own size: roughness, tiny
+   fragments, thick blobs, gaps, flat cut faces, closed rings (vesicles), plus
+   its labelled volume (`features.py`).
+3. Express each measure relative to the other candidates of the same ROI
+   (z-scores, `model.py`).
+4. An extra-trees forest, trained on real and deliberately damaged examples,
+   turns the measures into one score (`model.py`, `simulate.py`).
+5. Sort each ROI best-first and write the CSVs (`pipeline.py`).
+
+Lamellae work differently: about 170 measures per label, including how well the
+borders follow the image, and a logistic regression that finds the proofread
+label. A second model estimates each label's Dice and writes a ranked review
+list for an expert (`lamellae/`).
 
 ## Repository layout
 
 ```
-README.md
-docs/process-steps.pdf    full plan and methodology, with sources
+main.py                  entry point
+requirements.txt         pinned packages
+src/maestro/
+  cli.py                 command-line options
+  config.py              all settings and folder paths
+  files.py               finds the datasets, groups candidates by ROI, checks sizes
+  preprocessing/         masks.py (read a mask), images.py (prepare tomograms)
+  features.py            shape measures of one candidate
+  simulate.py            damaged copies of the ground truth for training
+  model.py               scores (extra-trees), PCA cross-check, 3D alarm
+  placement.py           vesicles: warns if a mask is not on the dark membranes
+  metrics.py             Dice, object F1, Spearman
+  pipeline.py            rank, evaluate, train
+  validation.py          'validate' for the 3D data
+  validation_lamellae.py 'validate' for the lamellae
+  look.py, check.py      'look' and 'check'
+  maps.py                'maps': spatial maps of likely errors, their test, review priority
+  readmes.py             the README.txt written into each results folder
+  cache.py, device.py    measurement cache; CPU/GPU choice
+  lamellae/              find_proofread.py, maestro_qc.py (2D part)
+data/
+  raw/                   challenge datasets (not in git)
+  training/              training tables the 3D models learn from
+  cache/                 saved measurements (not in git; rebuilt when needed)
+models/                  trained lamella model (made by 'rank' when key.csv exists)
+results/                 output of the commands (not in git)
+tests/                   python tests/test_smoke.py ; python tests/test_commands.py
+docs/                    METHOD_AND_RESULTS.md, HISTORY.md, figures/ (make_figures.py)
 ```
 
-Code will be added as it is written.
+## Plan steps -> code
+
+The 13 steps of the team's plan "Improved plan and methodology".
+
+| # | Step | Code | Status |
+|---|---|---|---|
+| 1 | Group the files | `files.find_volumes` | done |
+| 2 | Standardise the masks | `preprocessing/masks.py`, `files.check_volumes` | done; wrong size reported, broken mask ranked last |
+| 3 | Look before measuring | `look.py` | done |
+| 4 | True quality where known | `metrics.dice`, `metrics.object_f1` | done (`evaluate`) |
+| 5 | Shape of each candidate | `features.shape_cues`, `ring_cues` | done |
+| 6 | Measure for missing objects | `volume` cue; `simulate.copies_without_vesicles` | done; score falls at 10/30/50% deleted |
+| 7 | Compare within the ROI | `model.model_input` | done; masks never overlaid |
+| 8 | Training examples | `simulate.py`, `pipeline.train` | done; placenta damage also combined |
+| 9 | Learn the weights | `model.fit_and_score`; `lamellae/find_proofread.py` | done |
+| 10 | Label-free cross-check (PCA) | `model.fit_pca`, `model.pca_score` | done; README names disagreeing ROIs |
+| 11 | Validate, then freeze | `validation.py`, `validation_lamellae.py` | done (`results/validation/`) |
+| 12 | Rank and write the CSV | `pipeline.rank_3d`, `rank_2d`; `check.py` | done; `check` PASS |
+| 13 | Quality alarm | `lamellae/maestro_qc.py` (2D); `model.fit_alarm` (3D) | 2D done; 3D tested and failed, so 3D scores are relative |
+
+## Cache
+
+Measuring the masks is the slow part, so results are saved in `data/cache` and
+reused. A measurement is redone only when the code that reads or measures masks
+changes (`preprocessing/`, `features.py`, `placement.py`), a setting it depends
+on changes, the input file changes (size or modification time), or the cache is
+deleted. Changing only the model retrains in seconds. To force a full
+recompute, delete `data/cache`. CPU and GPU give the same numbers.
+
+## GPU (optional)
+
+The slow 3D filters can run on an NVIDIA GPU with CuPy:
+
+```bash
+pip install cupy-cuda13x     # CUDA 13 (cupy-cuda12x for CUDA 12; must match the toolkit)
+export CUDA_PATH='C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.2'   # if CuPy cannot find it
+```
+
+`--device auto` (default) uses the GPU when available, else the CPU; the first
+line printed says which. A file that does not fit in GPU memory is redone on
+the CPU; results are the same either way. With a GPU, `-j 1` or `-j 2` is best.
+Training and the lamellae part always run on the CPU.
