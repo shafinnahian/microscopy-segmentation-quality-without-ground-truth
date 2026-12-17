@@ -21,7 +21,7 @@ Every number comes from volumes or images the model never saw in training
 
 | Dataset | Measure | Result | Baseline |
 |---|---|---|---|
-| Vesicles (5 volumes with ground truth) | Spearman with true Dice | **0.90** (nested 0.89) | volume alone 0.15 |
+| Vesicles (5 volumes with ground truth) | Spearman with true Dice | **0.90** (nested about 0.87-0.89) | volume alone 0.15 |
 | Placenta (2 volumes with ground truth) | Spearman with true Dice | **0.88** (nested 0.87) | volume alone 0.74 |
 | Lamellae (169 images, 61 lamellae) | Proofread label found | **92.3%** (95% CI 84-98%) | guessing 25%; shuffled answers 23.9% |
 
