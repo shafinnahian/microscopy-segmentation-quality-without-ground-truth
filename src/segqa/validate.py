@@ -1,4 +1,4 @@
-"""Checks on raw images and masks. Nothing here repairs data."""
+"""Checks on raw images and masks, and the one permitted change: standardising the labels."""
 
 from typing import NamedTuple
 
@@ -21,12 +21,17 @@ def has_error(issues: list[Issue]) -> bool:
 
 
 def check_image(image: np.ndarray, ndim: int) -> list[Issue]:
-    """Check that an image has the expected dimensions and only finite values."""
-    if image.ndim != ndim:
-        return [Issue("error", "image_ndim", f"{image.ndim}D, expected {ndim}D")]
+    """Check that an image has the expected dimensions, some pixels and only finite values."""
+    if image.ndim != ndim or image.size == 0:
+        return [Issue("error", "image_ndim", f"shape {image.shape}, expected {ndim}D")]
     if not np.isfinite(image).all():
         return [Issue("error", "image_not_finite")]
     return []
+
+
+def standardise(mask: np.ndarray, n_labels: int) -> np.ndarray:
+    """Labels as uint8; with two labels everything above 0 becomes 1 (step 2 of the plan)."""
+    return (mask > 0 if n_labels == 2 else mask).astype(np.uint8)
 
 
 def check_mask(
@@ -36,8 +41,14 @@ def check_mask(
     if mask.ndim != ndim or (shape is not None and mask.shape != shape):
         return [Issue("error", "shape_mismatch", f"{mask.shape}, image {shape}, expected {ndim}D")]
     values = np.unique(mask)
+    issues = []
     if not np.isin(values, np.arange(n_labels)).all():
-        return [Issue("error", "bad_labels", f"values {values[:8].tolist()}")]
-    if len(values) == 1:
-        return [Issue("warning", "constant_mask", f"all {values[0]}")]
-    return []
+        detail = f"values {values[:8].tolist()}"
+        countable = np.isfinite(values).all() and (values == np.abs(np.floor(values))).all()
+        if n_labels != 2 or not countable:
+            return [Issue("error", "bad_labels", detail)]
+        issues.append(Issue("warning", "not_binary", detail))
+    labels = np.unique(standardise(values, n_labels))
+    if len(labels) == 1:
+        issues.append(Issue("warning", "constant_mask", f"all {labels[0]}"))
+    return issues

@@ -12,6 +12,7 @@ def test_clean_data_gives_a_full_manifest_and_no_issues(vesicles, lamellae, tmp_
     manifest, issues = run("vesicles", vesicles, tmp_path)
     assert issues.empty and manifest.valid.all() and manifest.image_ok.all()
     assert set(manifest["shape"]) == {"12x16x16"} and set(manifest.pixel_size_nm) == {1.584}
+    assert set(manifest.image_dtype) == {"float32"}
     assert manifest.groupby("roi")["hash"].nunique().eq(3).all()
     manifest, issues = run("lamellae", lamellae, tmp_path)
     assert issues.empty and set(manifest.pixel_size_nm.round(6)) == {25.0}
@@ -35,7 +36,7 @@ def test_rerun_follows_the_raw_data_and_writes_nothing_into_it(vesicles, tmp_pat
 
 def test_bad_inputs_are_reported_and_never_dropped(vesicles, tmp_path):
     masks = sorted((vesicles / "segmentations").glob("T001*"))
-    tifffile.imwrite(masks[0], np.full((12, 16, 16), 7, np.uint8))
+    tifffile.imwrite(masks[0], tifffile.imread(masks[0]).astype(np.uint16) * 300)
     masks[1].write_bytes(b"not a tiff")
     (vesicles / "image" / "T002.tiff").unlink()
     twin = sorted((vesicles / "segmentations").glob("T002*"))
@@ -46,13 +47,13 @@ def test_bad_inputs_are_reported_and_never_dropped(vesicles, tmp_path):
     assert len(manifest) == 6
     found = set(zip(issues.level, issues.code, issues.roi, strict=True))
     assert found == {
-        ("error", "bad_labels", "T001"),
+        ("warning", "not_binary", "T001"),
         ("error", "mask_unreadable", "T001"),
         ("error", "image_missing", "T002"),
         ("warning", "duplicate_candidate", "T002"),
         ("warning", "constant_mask", "T002"),
     }
-    assert manifest.groupby("roi").valid.sum().to_dict() == {"T001": 1, "T002": 3}
+    assert manifest.groupby("roi").valid.sum().to_dict() == {"T001": 2, "T002": 3}
     assert not manifest[manifest.roi == "T002"].image_ok.any()
 
 

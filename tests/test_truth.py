@@ -39,7 +39,7 @@ def test_object_f1_counts_objects_not_voxels():
     assert truth.object_f1(_volume((0, 4)), reference) == 2 / 3
     assert truth.object_f1(_volume((0, 2), (10, 14)), reference) == 0.5
     assert truth.object_f1(_volume(), reference) == 0
-    assert math.isnan(truth.object_f1(_volume(), _volume()))
+    assert truth.object_f1(_volume(), _volume()) == 1
 
 
 def _truth(dataset: str, raw: Path, tmp_path: Path) -> Path:

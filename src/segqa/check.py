@@ -55,7 +55,7 @@ def _read(path: Path, code: str, check: Callable) -> tuple[np.ndarray | None, li
 
 def _image(source: Path | None, spec: Spec) -> tuple[dict, list[Issue]]:
     """Check one image; return its manifest fields and issues."""
-    fields = {"image_ok": False, "shape": None, "pixel_size_nm": spec.pixel_size_nm}
+    fields = dict(image_ok=False, shape=None, image_dtype=None, pixel_size_nm=spec.pixel_size_nm)
     if source is None:
         return fields, [Issue("error", "image_missing")]
     image, issues = _read(source, "image_unreadable", partial(validate.check_image, ndim=spec.ndim))
@@ -67,7 +67,8 @@ def _image(source: Path | None, spec: Spec) -> tuple[dict, list[Issue]]:
     pixel_size = spec.pixel_size_nm if stated is None else stated
     if np.isnan(pixel_size):
         issues.append(Issue("warning", "pixel_size_unknown"))
-    return {"image_ok": True, "shape": image.shape, "pixel_size_nm": pixel_size}, issues
+    found = dict(image_ok=True, shape=image.shape, image_dtype=str(image.dtype))
+    return fields | found | {"pixel_size_nm": pixel_size}, issues
 
 
 def _mask(source: Path, spec: Spec, shape: tuple | None) -> tuple[str | None, list[Issue]]:
@@ -76,7 +77,7 @@ def _mask(source: Path, spec: Spec, shape: tuple | None) -> tuple[str | None, li
     mask, issues = _read(source, "mask_unreadable", check)
     if mask is None:
         return None, issues
-    mask = np.ascontiguousarray(mask, np.uint8)  # value-preserving: the labels were just checked
+    mask = np.ascontiguousarray(validate.standardise(mask, spec.n_labels))
     digest = hashlib.sha256(f"{mask.dtype}{mask.shape}".encode())
     digest.update(mask)
     return digest.hexdigest()[:16], issues

@@ -7,9 +7,11 @@ import numpy as np
 import pandas as pd
 import tifffile
 
+from segqa.validate import standardise
+
 
 def dice(a: np.ndarray, b: np.ndarray) -> float:
-    """Dice overlap of two boolean masks; NaN when both are empty."""
+    """Dice overlap of two 0/1 masks; NaN when both are empty."""
     total = int(a.sum()) + int(b.sum())
     return float("nan") if total == 0 else 2 * int((a & b).sum()) / total
 
@@ -22,11 +24,11 @@ def class_dice(mask: np.ndarray, reference: np.ndarray) -> float:
 
 
 def object_f1(mask: np.ndarray, reference: np.ndarray) -> float:
-    """F1 over 26-connected objects, matched when IoU exceeds 0.5; NaN when both masks are empty."""
+    """F1 over 26-connected objects, matched when IoU exceeds 0.5; 1 when both masks are empty."""
     found, n_found = cc3d.connected_components(mask, connectivity=26, return_N=True)
     true, n_true = cc3d.connected_components(reference, connectivity=26, return_N=True)
     if n_found + n_true == 0:
-        return float("nan")
+        return 1.0
     overlap = (found > 0) & (true > 0)
     pairs, shared = np.unique(np.stack([found[overlap], true[overlap]]), axis=1, return_counts=True)
     union = np.bincount(found.ravel())[pairs[0]] + np.bincount(true.ravel())[pairs[1]] - shared
@@ -40,9 +42,9 @@ def _vesicles(raw: Path, manifest: pd.DataFrame) -> pd.DataFrame:
         path = next((raw / "sample_groundtruth").glob(f"{roi}_gt.tif*"), None)
         if path is None:
             continue
-        reference = tifffile.imread(path) > 0
+        reference = standardise(tifffile.imread(path), n_labels=2)
         for row in group.itertuples():
-            mask = tifffile.imread(raw / row.source) > 0
+            mask = standardise(tifffile.imread(raw / row.source), n_labels=2)
             if mask.shape != reference.shape:  # possible only when the image could not be read
                 continue
             scores = {"dice": dice(mask, reference), "object_f1": object_f1(mask, reference)}
