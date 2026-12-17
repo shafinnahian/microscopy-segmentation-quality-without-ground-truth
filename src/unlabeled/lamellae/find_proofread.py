@@ -224,13 +224,24 @@ def process_image(data, image_id):
         return [], None, f"{image_id}: {err}"
 
 
+def measure_stamp(data):
+    """Fingerprint of the measuring code and of every image and label file
+    (size and modification time), so a cache is only reused for the same
+    code and the same files."""
+    from .. import cache as cache_tools
+    columns = ["image"] + [f"label_{s}" for s in data.slots]
+    paths = [data.path(i, c) for i in data.table.index for c in columns]
+    return cache_tools.code_version([sys.modules[__name__], mq]) + "|" + cache_tools.file_stamp(*paths)
+
+
 def measure(data, out, jobs, recompute):
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache = CACHE_DIR / "lamellae_details_v2.joblib"  # measurements unchanged since version 2
+    cache = CACHE_DIR / "lamellae_details_v3.joblib"
     ids = list(data.table.index)
+    stamp = measure_stamp(data)
     if cache.exists() and not recompute:
         saved = joblib.load(cache)
-        if saved["ids"] == ids and saved["slots"] == data.slots:
+        if saved.get("stamp") == stamp and saved["ids"] == ids and saved["slots"] == data.slots:
             print("Using cached measurements (add --recompute to redo them)")
             return saved["table"], saved["prints"], saved["errors"]
     print(f"Measuring {len(ids)} images, this takes a few minutes...")
@@ -248,7 +259,8 @@ def measure(data, out, jobs, recompute):
     if not rows:
         sys.exit("ERROR: no image could be processed\n" + "\n".join(errors[:5]))
     table = pd.DataFrame(rows)
-    joblib.dump(dict(ids=ids, slots=data.slots, table=table, prints=prints, errors=errors), cache)
+    joblib.dump(dict(stamp=stamp, ids=ids, slots=data.slots, table=table, prints=prints,
+                     errors=errors), cache)
     return table, prints, errors
 
 

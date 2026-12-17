@@ -23,7 +23,8 @@ How the 3D score works
      vesicles: the 40 candidates of the 5 volumes with ground truth, and
                copies of them in which whole vesicles were deleted (the score
                averages one model without and one with these copies)
-     placenta: 4620 artificially damaged blocks (see "damage" below)
+     placenta: 4620 damaged copies of 330 blocks (160 cut from the
+               two ground truths, half inverted, and 170 random patterns)
    These examples are stored in training_CryoET.csv and training_WL.csv.
 4. Vesicles only: a placement check compares each candidate with the photo.
    Membranes are darker than their surroundings, so a label that misses them

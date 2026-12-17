@@ -77,7 +77,8 @@ What we learned from the data, and how it shaped the method:
 ## 3. Results at a glance
 
 Every number comes from volumes or images the model never saw in training
-(leave one out). Spearman: 1 = perfect order, 0 = random order.
+(3D: one volume left out at a time; lamellae: whole lamellae held out in ten
+folds). Spearman: 1 = perfect order, 0 = random order.
 
 ![How well Unlabeled ranks, tested only on data it never trained on](docs/figures/1_results.png)
 
@@ -193,7 +194,10 @@ saved in `data/cache/` (not in git) and reused, so later runs take seconds to
 minutes. A measurement is redone only when the code that reads or measures masks
 changes (`preprocessing/`, `features.py`, `placement.py`), a setting it depends on
 changes, the input file changes (size or modification time), or the cache is
-deleted. CPU and GPU give the same numbers.
+deleted. The lamella measurements are reused only if the measuring code and
+every image and label file (size and modification time) are unchanged. If in
+doubt, delete `data/cache/` before running; it is rebuilt automatically. CPU and
+GPU give the same numbers.
 
 ### 5.4 GPU (optional)
 
@@ -285,10 +289,12 @@ flowchart LR
   were shifted by 2 voxels along both in-plane axes, and raised no alarm on the
   originals; the threshold was chosen on the same data.
 - **Placenta:** two ground truths are too few, so the model learned from 4620
-  simulated examples: blocks of tissue damaged on purpose by cut-outs, erosion,
-  dilation, noise, surface bites and network-like errors, each kind alone (light and
-  heavy) and, in four extra copies per block, two or three kinds combined. Inverted
-  ground truth and random tissue-like patterns cover the sparser volumes.
+  damaged copies of 330 blocks: 160 cut from the two ground truths (half of them
+  inverted) and 170 random tissue-like patterns, which cover the sparser volumes.
+  Each block is damaged on purpose by cut-outs, erosion, dilation, noise, surface
+  bites and network-like errors, each kind alone (light and heavy) and, in four
+  extra copies per block, two or three kinds combined (14 copies per block). The
+  labelled volume is also one of the measures.
 
 **2D data (lamellae)** (`lamellae/find_proofread.py`). About 170 measures per label
 describe where borders sit relative to the image edges, how rough they are and how
@@ -326,7 +332,7 @@ To reproduce: `python main.py evaluate`, then `python main.py validate`
   0.38 (vesicles) and 0.12 (placenta); it is used only as a cross-check.
 - **Missing vesicles.** Copies of held-out candidates with 10%, 30% or 50% of the
   vesicles deleted score below every real candidate of their volume in 29%, 71% and
-  97% of cases (10% to 15% with the shape model alone).
+  97% of cases.
 - **One type of damage left out (placenta).** Leaving surface bites out of training
   dropped WL011 from 0.78 to 0.06 in the first version, so it had partly learned the
   type of damage. The final version adds copies with two or three kinds combined:
@@ -434,7 +440,7 @@ The full story is in [docs/ITERATIONS_AND_DECISIONS.pdf](docs/ITERATIONS_AND_DEC
   clear of chance at 5% one-sided; CryoET042 (0.69) passes only the one-sided test.
 - **There is no quality alarm for the 3D data.** The 3D alarm flagged 0 of 61 poor
   vesicle candidates (its estimates ranged only from 0.71 to 0.86 against limits of
-  0.68 to 0.72) and estimated the one poor placenta candidate (Dice 0.73) at 0.89.
+  0.68 to 0.71) and estimated the one poor placenta candidate (Dice 0.73) at 0.88.
   Measures taken as shares of a candidate's own size cannot see missing objects.
 - **The 3D scores use only the segmentations, not the images.** Ten image-based
   measures were tested and none followed the true quality reliably. For the
