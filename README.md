@@ -43,7 +43,8 @@ failed its test). Method, all tests and limitations:
 
 ```bash
 pip install -r requirements.txt          # Python 3.14; versions of the frozen run
-# put the unzipped datasets in data/raw/ (see data/raw/README.txt)
+# download the 3 datasets from Zenodo (vesicles 24830753, placenta 24831145,
+# lamellae 24786597), unzip them into data/raw/ exactly as shown in data/raw/README.txt
 python main.py rank                      # rank everything -> results/
 python main.py check                     # re-read every ranking CSV: must print PASS
 ```
