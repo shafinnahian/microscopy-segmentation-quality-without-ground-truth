@@ -48,3 +48,17 @@ and the output folder is `results/` (was `FOLDER/unlabeled_ranking`).
   `results/review_priority.csv` (3 tiers over all datasets). Regions are ranked by
   the number of flagged voxels: ranking by share was tested first and was worse
   than random.
+- **Iteration 7** (17 Dec, branch `asif/iteration-7`): no change to the model or
+  the rankings.
+  - Input check: the team's preprocessing code (`segqa`) lists the same 376
+    vesicle and 676 lamella candidates, with identical file contents.
+  - Edge contrast (from `segqa`) tested for the placenta before any training:
+    Spearman with true Dice +0.16 (WL011) and -0.38 (WL019). Rule fixed
+    beforehand: keep only if no volume gets worse; with opposite directions it
+    could not pass, so it was dropped.
+  - `validate` now also reports a shuffled-answer test and a chance check
+    (p-value per volume and for the mean) for the 3D data.
+  - Method document corrected after a literature check: damaged copies shape half
+    of the vesicle score; the volume is the unit of evidence; the nested estimate
+    is optimistic because only tree settings are chosen inside the loop; alarm
+    limits and Dice-lost figures labelled.

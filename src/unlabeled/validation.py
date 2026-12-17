@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from .config import CACHE_DIR, DATASETS  # noqa: E402
+from .config import CACHE_DIR, DATASETS, SEED  # noqa: E402
 from .metrics import spearman  # noqa: E402
 from .model import (GOOD_DICE, ALARM_SHARE, apply_alarm, fit_alarm, fit_and_score, fit_pca,  # noqa: E402
                     forest_score, load_training, pca_score)
@@ -80,6 +80,39 @@ def leave_one_out(prefix, train, real, settings=None):
         test = real["volume_id"] == roi
         scores[test] = fit_and_score(train[train["source"] != roi], real[test], prefix, settings)
     return scores
+
+
+def shuffled_test(prefix, train, real, runs=5):
+    """Mean Spearman over the ROIs when the training answers (Dice) are shuffled
+    within each training group: a model that learns real signal falls to about 0."""
+    means = []
+    for k in range(runs):
+        rng = np.random.default_rng(SEED + k)
+        fake = train.copy()
+        fake["dice"] = fake.groupby("volume_id")["dice"].transform(
+            lambda d: rng.permutation(d.to_numpy()))
+        scores = leave_one_out(prefix, fake, real)
+        means.append(np.mean([spearman(scores[g.index], g["dice"])
+                              for _, g in real.groupby("volume_id")]))
+    return means
+
+
+def null_spearman(n, draws, rng):
+    """Spearman of random orders of n distinct items (the 'no signal' case)."""
+    ranks = np.argsort(rng.random((draws, n)), axis=1)
+    d = ranks - np.arange(n)
+    return 1 - 6 * (d ** 2).sum(axis=1) / (n * (n * n - 1))
+
+
+def p_values(per_roi, sizes, draws=200_000):
+    """One-sided p-value of each ROI's Spearman, and of their mean, against random order."""
+    rng = np.random.default_rng(SEED)
+    null = {roi: null_spearman(sizes[roi], draws, rng) for roi in per_roi["roi"]}
+    p = {roi: float((null[roi] >= rho - 1e-9).mean())
+         for roi, rho in zip(per_roi["roi"], per_roi["spearman"])}
+    mean_null = np.mean([null[roi] for roi in per_roi["roi"]], axis=0)
+    p_mean = float((mean_null >= per_roi["spearman"].mean() - 1e-9).mean())
+    return p, p_mean
 
 
 def nested(prefix, train, real):
@@ -214,10 +247,17 @@ def validate_3d(prefix, out):
             row["dice_vs_object_f1"] = spearman(g["dice"], g["object_f1"])
         per_roi.append(row)
     per_roi = pd.DataFrame(per_roi)
+    sizes = real.groupby("volume_id").size().to_dict()
+    p, p_mean = p_values(per_roi, sizes)
+    per_roi["p_value"] = per_roi["roi"].map(p)
+
+    print("  shuffled answers ...")
+    shuffled = shuffled_test(prefix, train, real)
 
     print("  quality alarm ...")
     alarm = alarm_test(prefix, train, real)
-    extra = {"alarm": alarm, "per_roi": per_roi}
+    extra = {"alarm": alarm, "per_roi": per_roi, "p_mean": p_mean, "shuffled": shuffled,
+             "sizes": sizes}
     if prefix == "CryoET":
         print("  deleted-vesicle test ...")
         extra["deletion"] = deletion_test(train)
@@ -290,6 +330,20 @@ def report_3d(prefix, origin, x):
     if "spearman_object_f1" in p:
         lines += [f"  Object F1: our score vs object F1 {summary(p['spearman_object_f1'])}; "
                   f"Dice vs object F1 {summary(p['dice_vs_object_f1'])}"]
+    if "p_value" in p:
+        n = sorted(set(x["sizes"].values()))
+        lines += ["", "CHANCE CHECK: how likely is each Spearman if the order were random?",
+                  f"  (one-sided p-value, {', '.join(map(str, n))} candidates per ROI; "
+                  "the ROI, not the candidate, is the independent unit)"]
+        lines += [f"    {r}: Spearman {s:.2f}, p = {v:.4f}"
+                  for r, s, v in zip(p["roi"], p["spearman"], p["p_value"])]
+        lines.append(f"  Mean over the {len(p)} ROIs: {p['spearman'].mean():.2f}, p = {x['p_mean']:.6f}")
+    if "shuffled" in x:
+        s = x["shuffled"]
+        lines += ["", "SHUFFLED ANSWERS (should fall to about 0): training Dice shuffled within "
+                  "each training group,",
+                  f"  mean Spearman {np.mean(s):.2f} over {len(s)} shuffles "
+                  f"(range {min(s):.2f} to {max(s):.2f}); real answers {p['spearman'].mean():.2f}"]
     if "deletion" in x:
         d = x["deletion"]
         lines += ["", "DELETED VESICLES (problem 6): copies with some vesicles removed, held-out ROIs",
