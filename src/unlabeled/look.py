@@ -118,7 +118,7 @@ CLASS_LINES = {1: "solid", 2: "dashed", 3: "dotted", 4: "dashdot"}  # not colour
 
 def look_2d(folder, out, count=4):
     """Lamellae: a few images, one panel per label, classes drawn as outlines."""
-    from .lamellae import maestro_qc as mq
+    from .lamellae import unlabeled_qc as mq
     csv = mq.find_csv(folder, "data.csv")
     if csv is None:
         return False

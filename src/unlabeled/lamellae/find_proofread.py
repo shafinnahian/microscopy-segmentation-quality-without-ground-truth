@@ -4,7 +4,7 @@ Find the proofread label
 ========================
 
 Given an SEM image and several candidate segmentations, find the one that was
-proofread by a person. Needs maestro_qc.py in the same folder.
+proofread by a person. Needs unlabeled_qc.py in the same folder.
 
 How it works
 ------------
@@ -54,7 +54,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from ..config import CACHE_DIR
-from . import maestro_qc as mq
+from . import unlabeled_qc as mq
 
 CLASS_IDS = {"gis": 1, "lam": 2, "crack": 3, "vac": 4}
 # Borders between two classes (0 = background)
@@ -496,7 +496,7 @@ def main():
     p.add_argument("--recompute", action="store_true", help="ignore cached measurements")
     args = p.parse_args()
     data = mq.Dataset(args.data_dir)
-    out = args.output or data.folder / "maestro_results"
+    out = args.output or data.folder / "unlabeled_results"
     out.mkdir(parents=True, exist_ok=True)
     (predict if args.model else train)(data, out, args)
 

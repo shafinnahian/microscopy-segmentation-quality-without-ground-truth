@@ -45,17 +45,17 @@ def fig_results():
     ves, pla = per_roi("vesicles"), per_roi("placenta")
     lam = pd.read_csv(RESULTS / "lamellae" / "proofread_answers.csv")
     fig, axes = plt.subplots(1, 3, figsize=(15, 3.6))
-    bars(axes[0], ["Maestro", "Labelled volume alone", "PCA score (no training)", "Random order"],
+    bars(axes[0], ["Unlabeled", "Labelled volume alone", "PCA score (no training)", "Random order"],
          [ves["spearman"].mean(), ves["volume_spearman"].mean(), ves["pca_spearman"].mean(), 0],
          0, lambda v: f"{v:.2f}", 1.1, "Vesicles (5 volumes with truth)", "Spearman with true Dice")
-    bars(axes[1], ["Maestro", "Labelled volume alone", "PCA score (no training)", "Random order"],
+    bars(axes[1], ["Unlabeled", "Labelled volume alone", "PCA score (no training)", "Random order"],
          [pla["spearman"].mean(), pla["volume_spearman"].mean(), pla["pca_spearman"].mean(), 0],
          0, lambda v: f"{v:.2f}", 1.1, "Placenta (2 volumes with truth)", "Spearman with true Dice")
     # shuffled-answer accuracy: results/validation/report.txt (5 shuffles)
-    bars(axes[2], ["Maestro", "Always label A", "Guessing", "Trained on shuffled answers"],
+    bars(axes[2], ["Unlabeled", "Always label A", "Guessing", "Trained on shuffled answers"],
          [100 * lam["correct"].mean(), 100 * (lam["proofread"] == "A").mean(), 25, 23.9],
          0, lambda v: f"{v:.0f}%", 110, "Lamellae (169 images)", "Proofread label found")
-    fig.suptitle("How well Maestro ranks, tested only on data it never trained on",
+    fig.suptitle("How well Unlabeled ranks, tested only on data it never trained on",
                  x=0.01, ha="left", fontsize=14, color=TEXT)
     fig.tight_layout()
     fig.savefig(OUT / "1_results.png")
@@ -76,9 +76,9 @@ def fig_dice_lost():
             (axes[0], "Vesicles", ves["dice_lost"].mean(), ves["random_dice_lost"].mean()),
             (axes[1], "Placenta", pla["dice_lost"].mean(), pla["random_dice_lost"].mean()),
             (axes[2], "Lamellae", lam_ours, lam_rand)):
-        bars(ax, ["Maestro's top pick", "Random pick"], [ours, rand], 0,
+        bars(ax, ["Unlabeled's top pick", "Random pick"], [ours, rand], 0,
              lambda v: f"{v:.3f}", 0.065, title, "Dice lost vs the true best candidate")
-    fig.suptitle("What taking Maestro's first choice costs (lower is better)",
+    fig.suptitle("What taking Unlabeled's first choice costs (lower is better)",
                  x=0.01, ha="left", fontsize=14, color=TEXT)
     fig.tight_layout()
     fig.savefig(OUT / "2_dice_lost.png")

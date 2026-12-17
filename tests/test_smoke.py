@@ -6,9 +6,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from maestro.features import shape_cues  # noqa: E402
-from maestro.metrics import dice  # noqa: E402
-from maestro.model import fit_and_score, load_training  # noqa: E402
+from unlabeled.features import shape_cues  # noqa: E402
+from unlabeled.metrics import dice  # noqa: E402
+from unlabeled.model import fit_and_score, load_training  # noqa: E402
 
 
 def test_shape_cues_on_a_ball():

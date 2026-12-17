@@ -10,10 +10,10 @@ import tifffile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from maestro.check import check_one  # noqa: E402
-from maestro.files import check_volumes, find_volumes  # noqa: E402
-from maestro.metrics import object_f1, spearman  # noqa: E402
-from maestro.validation import aurc  # noqa: E402
+from unlabeled.check import check_one  # noqa: E402
+from unlabeled.files import check_volumes, find_volumes  # noqa: E402
+from unlabeled.metrics import object_f1, spearman  # noqa: E402
+from unlabeled.validation import aurc  # noqa: E402
 
 
 def two_cubes():
@@ -119,7 +119,7 @@ def ring_volume(broken=False, speck=False):
 
 
 def test_maps_flags_open_rings_and_fragments():
-    from maestro.maps import defect_layers
+    from unlabeled.maps import defect_layers
     open_ring, fragment, _ = defect_layers(ring_volume(), "CryoET")
     assert not open_ring.any() and not fragment.any()
     open_ring, fragment, _ = defect_layers(ring_volume(broken=True, speck=True), "CryoET")
@@ -127,7 +127,7 @@ def test_maps_flags_open_rings_and_fragments():
 
 
 def test_map_lift_above_one_when_flags_hit_errors():
-    from maestro.maps import defect_layers, test_candidate
+    from unlabeled.maps import defect_layers, test_candidate
     truth = np.repeat(ring_volume()[:1], 12, axis=0)   # 12 slices of a correct ring
     candidate = truth.copy()
     candidate[:, 2:14, 2:14] = True                    # plus a false thick blob

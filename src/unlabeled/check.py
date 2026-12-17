@@ -20,7 +20,7 @@ def expected_3d(folder, prefix):
 
 
 def expected_lamellae(folder):
-    from .lamellae import maestro_qc as mq
+    from .lamellae import unlabeled_qc as mq
     csv = mq.find_csv(folder, "data.csv")
     if csv is None:
         return {}

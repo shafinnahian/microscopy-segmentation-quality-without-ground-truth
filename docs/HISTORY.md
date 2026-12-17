@@ -3,13 +3,13 @@
 ## From the single-file version
 
 This repository restructures the earlier single-file version by Debora
-(`maestro.py`, `find_proofread.py`, `maestro_qc.py`). Every function was moved
+(`unlabeled.py`, `find_proofread.py`, `unlabeled_qc.py`). Every function was moved
 without changes; only imports and folder paths differ. Checked: on the training
 tables the scores match the old version to the last decimal, and shape cues,
 simulated damage and settings are identical; the vesicle and placenta rankings
 were identical to hers.
 
-| Old `maestro.py` section | New place |
+| Old `unlabeled.py` section | New place |
 |---|---|
 | Finding and reading files | `files.py`, `preprocessing/masks.py` |
 | Shape cues | `features.py` |
@@ -17,10 +17,10 @@ were identical to hers.
 | Learning and scoring | `model.py` |
 | Evaluation, training data | `metrics.py`, `simulate.py`, `pipeline.py` |
 | `main()` | `cli.py` (+ `main.py`) |
-| `find_proofread.py`, `maestro_qc.py` | `lamellae/` |
+| `find_proofread.py`, `unlabeled_qc.py` | `lamellae/` |
 
 Defaults changed: the input folder is `data/raw` (was the script's own folder)
-and the output folder is `results/` (was `FOLDER/maestro_ranking`).
+and the output folder is `results/` (was `FOLDER/unlabeled_ranking`).
 
 ## Changes since (16-17 Dec 2026)
 

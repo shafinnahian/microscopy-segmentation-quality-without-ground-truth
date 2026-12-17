@@ -1,4 +1,4 @@
-"""Maestro: rank segmentations without ground truth (challenge 1.8).
+"""Unlabeled: rank segmentations without ground truth (challenge 1.8).
 
 Usage:
     python main.py rank     [FOLDER]   rank every dataset found in FOLDER
@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
-from maestro.cli import main  # noqa: E402
+from unlabeled.cli import main  # noqa: E402
 
 if __name__ == "__main__":
     main()

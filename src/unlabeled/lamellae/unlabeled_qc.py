@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Maestro QC: segmentation quality assessment without ground truth
+Unlabeled QC: segmentation quality assessment without ground truth
 ================================================================
 
 Scores candidate segmentations of cryo-FIB lamella SEM images, ranks the
@@ -22,8 +22,8 @@ How it works
 
 Usage
 -----
-    python maestro_qc.py evaluate DATA_DIR
-    python maestro_qc.py predict  NEW_DATA_DIR --model DATA_DIR/maestro_results/model.joblib
+    python unlabeled_qc.py evaluate DATA_DIR
+    python unlabeled_qc.py predict  NEW_DATA_DIR --model DATA_DIR/unlabeled_results/model.joblib
 
 Without arguments it runs "evaluate" on the folder containing this script.
 DATA_DIR must contain data.csv and the extracted images; "evaluate" also needs
@@ -425,7 +425,7 @@ def error_table(pairs, reference, key, groups):
 # --------------------------------------------------------------------------
 def evaluate(args):
     data = Dataset(args.data_dir)
-    out = args.output or data.folder / "maestro_results"
+    out = args.output or data.folder / "unlabeled_results"
     out.mkdir(parents=True, exist_ok=True)
     key = data.key()
     cues, pairs, prints, errors = measure(data, out, args.jobs, args.recompute)
@@ -472,14 +472,14 @@ def evaluate(args):
     caught = int((no_ref.nsmallest(k, "score")["quality"] < POOR_DICE).sum())
 
     lines = [
-        "MAESTRO QC - EVALUATION REPORT",
+        "UNLABELED QC - EVALUATION REPORT",
         "==============================",
         f"Images used: {len(found)} of {len(data.table)}",
         f"Cross-validation groups ({args.group_by}): {groups.nunique()}",
         "Every score comes from a model that never saw the same group.",
         "",
         "1. Finding the proofread label among all candidates",
-        f"   Maestro                         {found.mean():6.1%}   (95% CI {low:.1%} - {high:.1%})",
+        f"   Unlabeled                         {found.mean():6.1%}   (95% CI {low:.1%} - {high:.1%})",
         f"   Baseline: always answer '{position.index[0]}'     {position.iloc[0] / len(found):6.1%}",
         f"   Baseline: random guess          {1 / len(data.slots):6.1%}",
         "   Single cues:",
@@ -529,7 +529,7 @@ def predict(args):
     if saved["features"] != FEATURES:
         sys.exit("ERROR: the model was made by a different version; run 'evaluate' again")
     data = Dataset(args.data_dir)
-    out = args.output or data.folder / "maestro_predictions"
+    out = args.output or data.folder / "unlabeled_predictions"
     out.mkdir(parents=True, exist_ok=True)
     cues, pairs, _, errors = measure(data, out, args.jobs, args.recompute)
     t = add_features(cues, pairs)

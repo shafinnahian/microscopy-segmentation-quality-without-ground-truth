@@ -359,7 +359,7 @@ def validate(folder, out, only=None, jobs=2):
     from . import readmes
     out_v = out / "validation"
     out_v.mkdir(parents=True, exist_ok=True)
-    lines = ["MAESTRO - VALIDATION (plan step 11)",
+    lines = ["UNLABELED - VALIDATION (plan step 11)",
              "All numbers come from ROIs or images the model never saw in training."]
     alarms, verdicts = {}, {}
     for name, prefix in (("vesicles", "CryoET"), ("placenta", "WL")):

@@ -293,7 +293,7 @@ def report_3d(prefix, tests):
 # Lamellae: borders that do not follow the image
 # --------------------------------------------------------------------------
 def lamella_maps(folder, out):
-    from .lamellae import maestro_qc as mq
+    from .lamellae import unlabeled_qc as mq
     if mq.find_csv(folder, "data.csv") is None:
         return ["", "LAMELLAE", "========", "No lamella data found."]
     data = mq.Dataset(folder)
@@ -439,7 +439,7 @@ def review_priority(out):
 
 # --------------------------------------------------------------------------
 def maps(folder, out, only=None):
-    lines = ["MAESTRO - SPATIAL MAPS OF LIKELY ERRORS",
+    lines = ["UNLABELED - SPATIAL MAPS OF LIKELY ERRORS",
              "Each map comes from one candidate alone (plus the image for the lamellae).",
              "Lift = how many times more often flagged voxels are wrong than the others near",
              "the candidate (1 = no better than chance)."]

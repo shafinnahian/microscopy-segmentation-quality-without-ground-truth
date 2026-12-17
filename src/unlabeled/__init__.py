@@ -1,5 +1,5 @@
 """
-Maestro: segmentation quality assessment without ground truth
+Unlabeled: segmentation quality assessment without ground truth
 =============================================================
 
 One program for the three datasets of challenge 1.8:

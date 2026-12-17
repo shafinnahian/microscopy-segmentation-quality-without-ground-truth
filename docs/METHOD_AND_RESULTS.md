@@ -1,4 +1,4 @@
-# Maestro: method and results
+# Unlabeled: method and results
 
 Segmentation quality assessment without ground truth, for challenge 1.8 of the Machine Learning for Microscopy Hackathon. One program ranks the candidate segmentations of all three datasets, from best to worst. How to run it and what each output file means: see the [README](../README.md) and the `README.txt` in each results folder. All numbers below come from the frozen run of 17 Dec 2026 (`results/validation/report.txt`).
 

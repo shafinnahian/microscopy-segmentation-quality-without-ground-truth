@@ -42,8 +42,8 @@ def _try_cuda():
 
 def choose(wanted=None):
     """Pick the device once. Returns a line to print. Worker processes started
-    later read the choice from the environment variable MAESTRO_DEVICE."""
-    wanted = (wanted or os.environ.get("MAESTRO_DEVICE") or "auto").lower()
+    later read the choice from the environment variable UNLABELED_DEVICE."""
+    wanted = (wanted or os.environ.get("UNLABELED_DEVICE") or "auto").lower()
     if wanted not in CHOICES:
         raise ValueError(f"device must be one of {CHOICES}, not {wanted!r}")
     if wanted == "cpu":
@@ -60,7 +60,7 @@ def choose(wanted=None):
         else:
             _backend.update(name="cpu", xp=np, ndi=cpu_ndi)
             message = f"Device: CPU (CUDA not used: {why})"
-    os.environ["MAESTRO_DEVICE"] = _backend["name"]
+    os.environ["UNLABELED_DEVICE"] = _backend["name"]
     return message
 
 
@@ -97,5 +97,5 @@ def run(fn, *args):
         else:
             print(f"\n  GPU failed ({reason})\n  Using the CPU from now on.", flush=True)
             _backend.update(name="cpu", xp=np, ndi=cpu_ndi)
-            os.environ["MAESTRO_DEVICE"] = "cpu"
+            os.environ["UNLABELED_DEVICE"] = "cpu"
         return fn(np, cpu_ndi, *args)

@@ -13,7 +13,7 @@ from sklearn.model_selection import GroupKFold
 
 from .config import SEED
 from .lamellae import find_proofread as fp
-from .lamellae import maestro_qc as mq
+from .lamellae import unlabeled_qc as mq
 from .validation import aurc
 
 FOLDS = 10

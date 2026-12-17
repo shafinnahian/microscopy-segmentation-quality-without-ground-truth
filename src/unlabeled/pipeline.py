@@ -115,7 +115,7 @@ def alarm_state(results, name):
 def rank_2d(folder, out, jobs):
     """Lamellae: find the proofread label (see find_proofread.py)."""
     from .lamellae import find_proofread as fp
-    from .lamellae import maestro_qc as mq
+    from .lamellae import unlabeled_qc as mq
     csv = mq.find_csv(folder, "data.csv")
     if csv is None:
         return False
@@ -178,7 +178,7 @@ def evaluate(folder, out, jobs):
     """Rank volumes with ground truth, never training on the tested volume."""
     out = out / "evaluation"
     out.mkdir(parents=True, exist_ok=True)
-    lines = ["MAESTRO - 3D EVALUATION",
+    lines = ["UNLABELED - 3D EVALUATION",
              "The tested volume is never used for training.",
              "Spearman: 1 = perfect order, 0 = random order."]
     for prefix in DATASETS:

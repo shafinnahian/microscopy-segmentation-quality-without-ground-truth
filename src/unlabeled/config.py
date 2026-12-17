@@ -1,7 +1,7 @@
 """Settings and paths shared by the whole program."""
 from pathlib import Path
 
-# Project folders (this file is src/maestro/config.py)
+# Project folders (this file is src/unlabeled/config.py)
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"            # put the three challenge datasets here

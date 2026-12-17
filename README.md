@@ -1,8 +1,8 @@
-# Maestro: segmentation quality without ground truth
+# Unlabeled: segmentation quality without ground truth
 
 Machine Learning for Microscopy Hackathon, challenge 1.8 (Rosalind Franklin Institute).
 
-Maestro takes several candidate segmentations of the same image or volume (ROI)
+Unlabeled takes several candidate segmentations of the same image or volume (ROI)
 and ranks them from best to worst **without seeing the correct answer**. One
 program covers all three challenge datasets. Each candidate is judged on its own
 shape: candidates are never overlaid, merged or voted on (the organisers ruled
@@ -88,7 +88,7 @@ list for an expert (`lamellae/`).
 ```
 main.py                  entry point
 requirements.txt         pinned packages
-src/maestro/
+src/unlabeled/
   cli.py                 command-line options
   config.py              all settings and folder paths
   files.py               finds the datasets, groups candidates by ROI, checks sizes
@@ -105,7 +105,7 @@ src/maestro/
   maps.py                'maps': spatial maps of likely errors, their test, review priority
   readmes.py             the README.txt written into each results folder
   cache.py, device.py    measurement cache; CPU/GPU choice
-  lamellae/              find_proofread.py, maestro_qc.py (2D part)
+  lamellae/              find_proofread.py, unlabeled_qc.py (2D part)
 data/
   raw/                   challenge datasets (not in git)
   training/              training tables the 3D models learn from
@@ -134,7 +134,7 @@ The 13 steps of the team's plan "Improved plan and methodology".
 | 10 | Label-free cross-check (PCA) | `model.fit_pca`, `model.pca_score` | done; README names disagreeing ROIs |
 | 11 | Validate, then freeze | `validation.py`, `validation_lamellae.py` | done (`results/validation/`) |
 | 12 | Rank and write the CSV | `pipeline.rank_3d`, `rank_2d`; `check.py` | done; `check` PASS |
-| 13 | Quality alarm | `lamellae/maestro_qc.py` (2D); `model.fit_alarm` (3D) | 2D done; 3D tested and failed, so 3D scores are relative |
+| 13 | Quality alarm | `lamellae/unlabeled_qc.py` (2D); `model.fit_alarm` (3D) | 2D done; 3D tested and failed, so 3D scores are relative |
 
 ## Cache
 
