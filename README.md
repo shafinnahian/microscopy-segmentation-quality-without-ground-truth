@@ -39,6 +39,16 @@ failed its test). Method, all tests and limitations:
 | Spatial maps of potentially incorrect regions | `python main.py maps` -> `results/maps/` (tested on the ground truth: flagged spots are wrong 1.6x / 6.3x / 2.6x as often, vesicles / placenta / lamellae) |
 | Strategy for prioritising expert review | `results/review_priority.csv` (3 tiers over all datasets) and [the strategy](docs/METHOD_AND_RESULTS.md#review-strategy) |
 
+## Literature research with Valency (Bond)
+
+We connected the Valency MCP (Bond) to Claude and used it from the first idea to
+the final write-up. It found the papers that shaped the method, and it led us to
+the test that exposed the placenta model's weakness to unseen damage types.
+Reading every cited paper in full through Valency also showed that four of our
+claims went further than their sources, so we corrected them. How we used it,
+with concrete examples: [docs/VALENCY.md](docs/VALENCY.md). Teammates adding
+their own part follow [docs/guideline.md](docs/guideline.md).
+
 ## Quick start
 
 ```bash
@@ -114,7 +124,8 @@ data/
 models/                  trained lamella model (made by 'rank' when key.csv exists)
 results/                 output of the commands (not in git)
 tests/                   python tests/test_smoke.py ; python tests/test_commands.py
-docs/                    METHOD_AND_RESULTS.md, HISTORY.md, figures/ (make_figures.py)
+docs/                    METHOD_AND_RESULTS.md, HISTORY.md, figures/ (make_figures.py),
+                         VALENCY.md (how we used Valency), guideline.md (adding to it)
 ```
 
 ## Plan steps -> code
