@@ -58,7 +58,7 @@ git branch -d asif/vesicle-features
 ## Rules
 
 - One branch per task. Keep it small so it merges quickly.
-- Never commit data: no `.tif`, `.tiff` or `.zip` files and no `data/` folder. The `.gitignore` blocks these; do not force them in.
+- Never commit data: no `.tif`, `.tiff` or `.zip` files and no `datasets/` folder. The `.gitignore` blocks these; do not force them in.
 - Do not commit `key.csv` or anything else that holds the answers unless the team agrees.
 - Pull `main` before starting, so you are not working on an old copy.
 - Never use `git push --force` on `main`.
