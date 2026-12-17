@@ -2,15 +2,16 @@
 
 Read this before you write feature, training or ranking code. How to run the preprocessing is in the [README](../README.md#preprocessing); this page explains what it produces and why.
 
-Preprocessing ranks nothing. It covers steps 1, 2 and 4 of [the plan](process-steps.pdf): group the files, check the masks, and measure true quality where an answer exists. Every later step reads its two outputs, and reads the data itself from the raw files through the manifest. Nothing is copied or changed.
+Preprocessing ranks nothing. It covers steps 1, 2 and 4 of [the plan](process-steps.pdf): group the files, check the masks, and measure true quality where an answer exists. Every later step reads its three outputs.
 
 It covers the vesicles and the lamellae. The placenta data is not handled yet.
 
-## The two outputs
+## The three outputs
 
 | Output | Where | In git |
 |---|---|---|
 | Manifest: one row per candidate | `manifests/<dataset>.csv` | yes |
+| Processed files: one folder per image | `data/processed/<dataset>/<roi>/` | no |
 | Truth table: the answers | `data/truth/<dataset>.csv` | no, never |
 
 An "ROI" is one image or volume: a tomogram for the vesicles, an SEM image for the lamellae. A "candidate" is one segmentation of it.
@@ -20,10 +21,10 @@ An "ROI" is one image or volume: a tomogram for the vesicles, an SEM image for t
 | Column | Meaning | What you use it for |
 |---|---|---|
 | `roi` | Image or volume name | Group by it for z-scores and for the final ranking, which is always within one ROI. |
-| `candidate` | Neutral ID such as `c5aef67c811` | Naming the candidate in your tables and joining to the truth table. |
+| `candidate` | Neutral name such as `c5aef67c811` | Finding the processed mask and joining to the truth table. |
 | `group` | Lamellae: the lamella (`batch_01` to `batch_07`). Vesicles: same as `roi`. | Cross-validation folds. Images of one lamella must stay in the same fold. |
 | `split` | `dev` or `locked_test` | Leave `locked_test` rows out of all training and tuning. |
-| `image`, `source` | Paths of the image and the candidate, relative to the raw folder | Opening the files, and the original file name for the submission CSV. Never a feature. |
+| `image`, `source` | Raw paths of the image and the candidate, relative to the raw folder | `source` gives the original file name for the submission CSV. Nothing else. |
 | `image_ok` | Whether the image passed its checks | Skip image-based measures when false. |
 | `shape` | Image shape, such as `25x512x512` | Information only. |
 | `pixel_size_nm` | Size of one pixel or voxel | Converting pixel measures to nanometres. |
@@ -32,12 +33,10 @@ An "ROI" is one image or volume: a tomogram for the vesicles, an SEM image for t
 
 `manifests/<dataset>_issues.csv` lists every error and warning. It is empty for the current data.
 
-### The data itself
+### Processed files
 
-There are no processed copies. Read each image and mask from the raw folder:
-
-- Masks are used exactly as delivered. Vesicles are 0 and 1; lamellae keep classes 0 to 4.
-- Images are not normalised. Vesicle volumes are float32; lamella images are 8-bit or 16-bit, so convert to float before any arithmetic. A measure that divides by the image's own spread, such as `segqa.edge.edge_contrast`, needs no normalisation.
+- `image.npy`: the image as float32, with its 1st and 99th percentiles mapped to 0 and 1. Values outside that range are kept, not clipped.
+- `<candidate>.tif`: the candidate mask, unchanged. Vesicles are 0 and 1; lamellae keep classes 0 to 4.
 
 ### Truth tables
 
@@ -49,19 +48,17 @@ There are no processed copies. Read each image and mask from the raw folder:
 ## Loading it
 
 ```python
-from pathlib import Path
-
+import numpy as np
 import pandas as pd
 import tifffile
 
-raw = Path("data/raw/vesicles")
 manifest = pd.read_csv("manifests/vesicles.csv")
 truth = pd.read_csv("data/truth/vesicles.csv")
 
-for roi, rows in manifest[manifest.valid & manifest.image_ok].groupby("roi"):
-    image = tifffile.imread(raw / rows.image.iloc[0])
+for roi, rows in manifest[manifest.valid].groupby("roi"):
+    image = np.load(f"data/processed/vesicles/{roi}/image.npy")
     for row in rows.itertuples():
-        mask = tifffile.imread(raw / row.source)
+        mask = tifffile.imread(f"data/processed/vesicles/{roi}/{row.candidate}.tif")
         ...  # measure the mask
 
 labelled = manifest.merge(truth, on=["roi", "candidate"])  # training rows only
@@ -82,7 +79,7 @@ labelled = manifest.merge(truth, on=["roi", "candidate"])  # training rows only
 
 ## Rules for code built on top
 
-1. **Read the data through the manifest.** It is the list of candidates. Do not walk the raw folders or parse file names.
+1. **Read the manifest, not the folders.** It is the list of candidates. Folders can hold leftovers.
 2. **Never use `source`, the slot letter or the prediction number as a feature.** In this data the proofread label sits in slot A more often than chance, and the vesicle prediction number correlates with Dice. A model would learn that shortcut and fail on the judged data.
 3. **Never use `hash` as a feature.**
 4. **Never clean a candidate mask** before measuring it: no hole filling, smoothing or removal of small objects. The defects are the signal.
@@ -96,7 +93,6 @@ labelled = manifest.merge(truth, on=["roi", "candidate"])  # training rows only
 - It computes no shape measures.
 - It makes no damaged copies of the ground truth for training (step 8). Those start from the raw files in `data/raw/vesicles/sample_groundtruth/`.
 - It does not check that the four slot images of one lamella are identical. They are in the current data; the first slot's image is used.
-- It does not normalise image brightness. The measures we use do not need it.
 - It does not resample to a common pixel size. Lamella images come at five pixel sizes from 19.5 to 54 nm.
 
 ## Checking your copy of the data

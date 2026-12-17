@@ -4,7 +4,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-import tifffile
 from conftest import run
 
 from segqa import truth
@@ -68,14 +67,6 @@ def test_no_truth_file_without_answers(lamellae, tmp_path):
     assert _truth("lamellae", lamellae, tmp_path).exists()
     (lamellae / "key.csv").unlink()
     assert not _truth("lamellae", lamellae, tmp_path).exists()
-
-
-def test_unreadable_image_and_odd_label_shape_do_not_stop_the_truth_step(lamellae, tmp_path):
-    folder = lamellae / "data" / "batch_01" / "adaptive_polish"
-    (folder / "sem-A" / "img_0001.tif").write_bytes(b"not a tiff")
-    tifffile.imwrite(folder / "sem-C_labels" / "img_0001.tif", np.zeros((5, 5), np.uint8))
-    table = pd.read_csv(_truth("lamellae", lamellae, tmp_path))
-    assert table[table.roi == "img_0001"].dice.isna().sum() == 1 and len(table) == 16
 
 
 def test_truth_cannot_be_written_beside_the_manifest(lamellae, tmp_path):

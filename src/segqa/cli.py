@@ -1,28 +1,29 @@
-"""Command line entry point: `segqa <dataset> --raw ... --manifests ...`."""
+"""Command line entry point: `segqa <dataset> --raw ... --processed ... --manifests ...`."""
 
 import argparse
 from pathlib import Path
 
 import pandas as pd
 
-from segqa import check, inventory, truth
+from segqa import inventory, process, truth
 from segqa.validate import Issue
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Check one raw dataset and write its manifest and the issues found."""
+    """Check one raw dataset, write its processed copy, its manifest and the issues found."""
     parser = argparse.ArgumentParser(prog="segqa", description=main.__doc__)
     parser.add_argument("dataset", choices=sorted(inventory.BUILDERS))
     parser.add_argument("--raw", type=Path, required=True, help="folder holding the raw dataset")
+    parser.add_argument("--processed", type=Path, required=True, help="folder for processed data")
     parser.add_argument("--manifests", type=Path, required=True, help="folder for the manifest")
     parser.add_argument("--truth", type=Path, help="folder for true scores, kept out of git")
-    parser.add_argument("--workers", type=int, default=4, help="ROIs checked in parallel")
+    parser.add_argument("--workers", type=int, default=4, help="ROIs processed in parallel")
     args = parser.parse_args(argv)
     if args.truth and args.truth.resolve().is_relative_to(args.manifests.resolve()):
         parser.error("--truth must not be inside the manifest folder")
 
     manifest, issues = inventory.build(args.dataset, args.raw)
-    manifest, found = check.run(args.dataset, args.raw, manifest, args.workers)
+    manifest, found = process.run(args.dataset, args.raw, args.processed, manifest, args.workers)
     issues += found
     args.manifests.mkdir(parents=True, exist_ok=True)
     manifest.to_csv(args.manifests / f"{args.dataset}.csv", index=False)
