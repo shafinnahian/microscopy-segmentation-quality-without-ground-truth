@@ -3,6 +3,12 @@
 Unlabeled QC: segmentation quality assessment without ground truth
 ================================================================
 
+NOTE: in this repository, `python main.py` uses this file only for shared
+helpers (reading the dataset, edge maps, Dice between labels, grouping images
+by lamella, confidence intervals). The lamella ranking and its quality alarm
+are in find_proofread.py. The random-forest scorer described below is the
+earlier stand-alone version; main.py does not use it.
+
 Scores candidate segmentations of cryo-FIB lamella SEM images, ranks the
 candidates of each image and lists the ones an expert should check first.
 

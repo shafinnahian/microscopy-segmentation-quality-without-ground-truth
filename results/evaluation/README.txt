@@ -1,7 +1,7 @@
 EVALUATION
 ==========
 Made by: python main.py evaluate
-Run:     2026-12-17 01:50
+Run:     2026-12-17 22:43
 
 report_3d.txt
     How well the 3D ranking works on the volumes that have ground truth.

@@ -5,6 +5,7 @@ Usage:
     python main.py evaluate [FOLDER]   true Dice and object F1 of the volumes with ground truth
     python main.py validate [FOLDER]   all validation tests (run 'evaluate' first)
     python main.py look     [FOLDER]   middle slices with candidate outlines
+    python main.py maps     [FOLDER]   spatial maps of likely errors + review priority (after 'rank')
     python main.py check    [FOLDER]   final check of every ranking CSV
     python main.py train    [FOLDER]   rebuild data/training/*.csv
 
