@@ -2,27 +2,25 @@
 datasets/
 data/raw/*
 !data/raw/README.txt
-!data/raw/.gitkeep
 *.zip
 *.tif
 *.tiff
 
-# old copies of results kept only locally
-backup/
+# measurement cache: rebuilt automatically on each machine
+data/cache/
 
-# team plan: kept locally, not part of the repository
-docs/process-steps.pdf
-
-# personal notes and Office lock files
+# Office lock files
 ~$*
-TODO.txt
-WORK_SUMMARY.md
 
-# environments and tooling
+# environments
 .venv/
 venv/
 __pycache__/
 *.pyc
-.claude/
-.mcp.json
 .DS_Store
+
+# outputs that repeat other files or are only quick looks (remade by 'rank' and 'look')
+results/vesicles/ranking_CryoET/
+results/placenta/ranking_WL/
+results/lamellae/ranking_lamellae/
+results/look/
