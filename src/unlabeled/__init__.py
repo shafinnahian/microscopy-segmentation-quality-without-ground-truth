@@ -23,7 +23,7 @@ How the 3D score works
      vesicles: the 40 candidates of the 5 volumes with ground truth, and
                copies of them in which whole vesicles were deleted (the score
                averages one model without and one with these copies)
-     placenta: 3300 artificially damaged blocks (see "damage" below)
+     placenta: 4620 artificially damaged blocks (see "damage" below)
    These examples are stored in training_CryoET.csv and training_WL.csv.
 4. Vesicles only: a placement check compares each candidate with the photo.
    Membranes are darker than their surroundings, so a label that misses them
@@ -40,3 +40,14 @@ Input files are never modified. Results are written to results/ (change with -o)
 
 Requirements: numpy pandas scipy scikit-learn matplotlib tifffile imagecodecs
 """
+
+import os as _os
+import warnings as _warnings
+
+# scikit-learn can print this notice once per tree when the forests run in
+# parallel. It is harmless here (no scikit-learn config is used) but floods the
+# screen. The environment variable passes the same filter to worker processes.
+_NOTICE = "`sklearn.utils.parallel.delayed` should be used"
+_warnings.filterwarnings("ignore", message=_NOTICE)
+_os.environ["PYTHONWARNINGS"] = ",".join(
+    filter(None, [_os.environ.get("PYTHONWARNINGS"), "ignore:" + _NOTICE]))
